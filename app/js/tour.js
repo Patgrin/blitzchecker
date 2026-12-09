@@ -1,6 +1,8 @@
 // Kurze Bild-Anleitung beim ersten Start (Kind bzw. Eltern). Jederzeit über Konto/Mehr wieder aufrufbar.
 import { h, modal } from './ui.js';
 import { state } from './views/common.js';
+import { buddySvg, buddyName } from './buddy.js';
+import { BRAND } from './brand.js';
 
 // bewusst ohne „lh-“-Präfix: übersteht das Abmelden (dort werden lh-*-Einträge gelöscht)
 const key = (role) => `tour-${role}-${state.me?.user_id}`;
@@ -9,26 +11,28 @@ const key = (role) => `tour-${role}-${state.me?.user_id}`;
 const mock = (cls, label) => h('span', { class: `btn ${cls} tour-mock`, 'aria-hidden': 'true' }, label);
 
 const CHILD = [
-  { icon: '👋', title: 'Willkommen bei Lernheld!',
-    text: 'Hier sammelst du Punkte fürs Lernen und für gute Noten. 1.000 Punkte sind 10 €. Diese kurze Anleitung zeigt dir in 6 Schritten, wie es geht.' },
-  { icon: '▶️', title: '1. Lernzeit starten',
+  { icon: '👋', mood: 'cheer', title: () => `Hi! Ich bin ${buddyName(state.me)}!`,
+    text: () => `Ich bin dein Lern-Buddy bei ${BRAND.app}. Fürs Lernen und für gute Noten sammelst du Punkte – die tauschst du gegen Handyzeit, Süßes oder Taschengeld. Ich zeig dir in ein paar Schritten, wie es geht!` },
+  { icon: '▶️', mood: 'happy', title: '1. Lernzeit starten',
     text: 'Tippe auf der Startseite auf den großen Knopf. Wähle dein Fach, schreib kurz dein Lernziel dazu (z. B. „Vokabeln Unit 3“) und tippe auf „Starte Lernzeit“.',
     demo: () => mock('primary huge', '▶ Starte Lernzeit') },
-  { icon: '⏱️', title: '2. Lernen – die Uhr läuft',
+  { icon: '⏱️', mood: 'think', title: '2. Lernen – die Uhr läuft',
     text: 'Die Uhr zählt auch, wenn der Bildschirm aus ist. Machst du Pause, tippe auf „Pause“ – Pausen zählen nicht. Bist du fertig, tippe auf „Stoppe Lernzeit“.',
     demo: () => h('div', { class: 'row center wrap' }, mock('secondary', '⏸ Pause'), mock('danger', '⏹ Stoppe Lernzeit')) },
-  { icon: '📷', title: '3. Foto als Nachweis',
+  { icon: '📷', mood: 'happy', title: '3. Foto als Nachweis',
     text: 'Nach dem Stoppen kommt „Geschafft! 🎉“. Lege dein Heft oder deinen Zettel hin und tippe auf „Foto aufnehmen“. Ist das Foto schon in deinen Bildern, nimm „Bild auswählen“. Bis zu 5 Fotos gehen.',
     demo: () => h('div', { class: 'row center wrap' }, mock('secondary', '📷 Foto aufnehmen'), mock('secondary', '🖼️ Bild auswählen')),
     tip: 'Kein Foto möglich (z. B. mündlich geübt)? Setz den Haken bei „Ohne Foto“ und schreib in einem Satz, was du gemacht hast.' },
-  { icon: '📤', title: '4. Zur Freigabe senden',
+  { icon: '📤', mood: 'proud', title: '4. Zur Freigabe senden',
     text: 'Ganz unten auf „Zur Freigabe senden“ tippen – fertig! Deine Eltern sehen sich das an. Bis dahin sind die Punkte „vorgemerkt“.',
     demo: () => mock('primary big', '📤 Zur Freigabe senden'),
     tip: 'Keine Zeit? „Entwurf speichern“ – du findest ihn später unter 📚 Verlauf.' },
-  { icon: '🏆', title: '5. Noten eintragen',
+  { icon: '🔥', mood: 'cheer', title: '5. Deine Lernserie',
+    text: 'Lernst du an einem Tag mindestens 5 Minuten, wächst deine Lernserie. Einen freien Tag pro Woche verzeiht dir ein Joker 🃏. Mit Serien und Levels schaltest du neue Sachen für mich frei – Brille, Umhang, Krone …' },
+  { icon: '🏆', mood: 'proud', title: '6. Noten eintragen',
     text: 'Hast du eine Schularbeit oder einen Test zurückbekommen? Unter 🏆 Leistungen einträgst du die Note mit Foto. Für Note 1 bis 3 gibt es Extra-Punkte.' },
-  { icon: '💰', title: '6. Punkte & Auszahlung',
-    text: 'Unter 💰 Konto siehst du dein Guthaben, kannst ein Sparziel festlegen und eine Auszahlung anfragen. Dort schaltest du auch die Mitteilungen ein 🔔 – dann erfährst du sofort, wenn deine Lernzeit freigegeben wurde.' },
+  { icon: '🎁', mood: 'cheer', title: '7. Punkte einlösen',
+    text: 'Im 🎁 Shop tauschst du Punkte gegen Belohnungen, die deine Eltern festlegen – z. B. Handyzeit oder etwas Süßes. Unter 💰 Konto kannst du Taschengeld anfragen, mich anziehen und Mitteilungen 🔔 einschalten.' },
 ];
 
 const PARENT = [
@@ -36,8 +40,8 @@ const PARENT = [
     text: 'Ihr Kind erfasst Lernzeit mit Timer und Fotos und trägt Noten ein. Sie prüfen und geben frei – erst dann werden Punkte gutgeschrieben.' },
   { icon: '✅', title: 'Prüfen',
     text: 'Unter ✅ Prüfen erscheint alles, was eingereicht wurde. Freigeben, bei Unklarheiten „Rückfrage“ stellen oder ablehnen. Die Lernzeit kann vor der Freigabe korrigiert werden (mit Begründung).' },
-  { icon: '💶', title: 'Auszahlungen',
-    text: 'Wünscht sich Ihr Kind eine Auszahlung, sind die Punkte reserviert. Bestätigen Sie unter 💶 Auszahlung erst, wenn Sie das Geld tatsächlich übergeben haben.' },
+  { icon: '🎁', title: 'Belohnungen & Wünsche',
+    text: 'Unter 🎁 Wünsche legen Sie den Belohnungs-Shop fest: z. B. „Für 20 min Lernen gibt es 15 min Handyzeit“, etwas Süßes oder einen Filmabend – Punkte und Gegenwert bestimmen Sie. Wünscht sich Ihr Kind etwas (oder eine Auszahlung), sind die Punkte reserviert; bestätigen Sie, sobald es das bekommen hat.' },
   { icon: '📒', title: 'Buchungen',
     text: 'Unter 📒 Buchungen: Bonus vergeben, vergessene Lernzeit nachtragen, versehentliche Buchungen gegenbuchen, Export als CSV.' },
   { icon: '🔔', title: 'Mitteilungen',
@@ -54,9 +58,10 @@ export function startTour(role, { force = false } = {}) {
       const s = steps[i];
       body.replaceChildren(
         h('div', { class: 'tour-dots' }, steps.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'seen' : '' }))),
-        h('div', { class: 'tour-icon' }, s.icon),
-        h('h3', null, s.title),
-        h('p', null, s.text),
+        role === 'child' ? h('div', { class: 'tour-buddy' }, buddySvg({ color: state.me?.buddy?.color, acc: state.me?.buddy?.acc, mood: s.mood ?? 'happy', size: 110 }), h('span', { class: 'tour-badge' }, s.icon))
+          : h('div', { class: 'tour-icon' }, s.icon),
+        h('h3', null, typeof s.title === 'function' ? s.title() : s.title),
+        h('p', null, typeof s.text === 'function' ? s.text() : s.text),
         s.demo ? h('div', { class: 'tour-demo' }, s.demo()) : null,
         s.tip ? h('p', { class: 'info small' }, '💡 ', s.tip) : null,
         h('div', { class: 'row between' },

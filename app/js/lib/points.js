@@ -48,10 +48,10 @@ export const KIND_LABEL = { schularbeit: 'Schularbeit', test: 'Test', portfolio:
 export const STATUS_LABEL = {
   running: 'Läuft', paused: 'Pause', draft: 'Entwurf', submitted: 'Eingereicht', approved: 'Freigegeben',
   query: 'Rückfrage', rejected: 'Abgelehnt', discarded: 'Verworfen',
-  requested: 'Angefragt', paid: 'Ausgezahlt', withdrawn: 'Zurückgezogen', planned: 'Geplant', cancelled: 'Abgesagt',
+  requested: 'Angefragt', paid: 'Ausgezahlt', given: 'Erhalten', withdrawn: 'Zurückgezogen', planned: 'Geplant', cancelled: 'Abgesagt',
 };
 export const FLAG_LABEL = {
   long: 'Lange Einheit – Dauer prüfen', offline: 'Offline erfasst', conflict: 'Widersprüchliche Zeit',
   corrected: 'Zeit korrigiert', manual: 'Manuell nachgetragen',
 };
-export const LEDGER_LABEL = { time: 'Lernzeit', grade: 'Note', bonus: 'Bonus', correction: 'Gegenbuchung', payout: 'Auszahlung' };
+export const LEDGER_LABEL = { time: 'Lernzeit', grade: 'Note', bonus: 'Bonus', correction: 'Gegenbuchung', payout: 'Auszahlung', reward: 'Belohnung' };

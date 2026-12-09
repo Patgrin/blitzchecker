@@ -246,3 +246,53 @@ input[type=color] { padding: .2rem; height: 46px; }
 .steps li { margin: .25rem 0; color: var(--muted); }
 .steps li.now { color: var(--ink); }
 .steps li.done { color: var(--ok); text-decoration: none; }
+
+/* Lern-Buddy */
+.buddy { display: block; flex: none; overflow: visible; }
+.buddy .bd-body { transform-origin: 60px 110px; }
+.buddy.bd-happy .bd-body, .buddy.bd-think .bd-body { animation: bd-bob 3s ease-in-out infinite; }
+.buddy.bd-cheer .bd-body { animation: bd-jump .9s ease-in-out infinite; }
+.buddy.bd-proud .bd-body { animation: bd-bob 2.2s ease-in-out infinite; }
+.buddy.bd-sleepy .bd-body { animation: bd-breathe 4s ease-in-out infinite; }
+.buddy .bd-eye { transform-box: fill-box; transform-origin: center; animation: bd-blink 5s infinite; }
+.buddy .bd-tuft { transform-box: fill-box; transform-origin: bottom center; animation: bd-flicker 1.6s ease-in-out infinite; }
+.buddy.bd-happy .bd-arms { transform-box: fill-box; transform-origin: 60px 78px; }
+@keyframes bd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes bd-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, .94); } 45% { transform: translateY(-14px) scale(.97, 1.03); } 70% { transform: translateY(0) scale(1.04, .96); } }
+@keyframes bd-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, .97); } }
+@keyframes bd-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes bd-flicker { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(5deg) scale(1.08); } }
+.buddy-says { display: flex; align-items: flex-end; gap: .4rem; }
+.bubble { position: relative; background: #fff; color: var(--ink); border-radius: 16px; padding: .55rem .8rem; box-shadow: var(--shadow); font-size: .95rem; flex: 1; margin-bottom: 1.2rem; }
+.bubble::before { content: ''; position: absolute; left: -8px; bottom: 14px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+.bubble-name { display: block; font-size: .75rem; color: var(--pri); }
+.hero .buddy-says { margin: .2rem 0 .4rem; }
+.streak-chip { display: inline-flex; align-items: center; gap: .25rem; background: rgba(255, 255, 255, .2); border-radius: 999px; padding: .15rem .6rem; font-weight: 700; font-size: .85rem; }
+.streak-chip.cold { opacity: .75; }
+.week-dots { display: flex; gap: 4px; margin-top: .35rem; }
+.week-dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .18); display: grid; place-items: center; font-style: normal; font-size: .68rem; font-weight: 700; }
+.week-dots i.on { background: #fbbf24; color: #78350f; }
+.week-dots i.today { outline: 2px solid #fff; }
+.celebrate { text-align: center; position: relative; overflow: hidden; padding-top: .5rem; }
+.celebrate .buddy { margin: 0 auto; }
+.celebrate h2 { margin: .4rem 0; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti-fall 2s ease-in forwards; }
+@keyframes confetti-fall { to { top: 110%; transform: rotate(720deg); opacity: .2; } }
+.buddy-edit { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; }
+.pick { display: flex; flex-wrap: wrap; gap: .45rem; margin: .35rem 0 .8rem; }
+.pick button { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: .35rem .55rem; font: inherit; font-size: .82rem; cursor: pointer; display: flex; align-items: center; gap: .3rem; }
+.pick button.on { border-color: var(--pri); background: #eef2ff; }
+.pick button.locked { opacity: .5; }
+.pick .sw { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+
+/* Belohnungs-Shop */
+.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; }
+.reward { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: .8rem; display: flex; flex-direction: column; gap: .3rem; text-align: center; }
+.reward .em { font-size: 2.4rem; line-height: 1.1; }
+.reward .cost { font-weight: 800; color: var(--pri); }
+.reward .bar { height: 6px; }
+.reward.cant { opacity: .85; }
+.points-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tour-buddy { position: relative; display: inline-block; }
+.tour-buddy .tour-badge { position: absolute; right: -6px; top: 4px; font-size: 1.6rem; }

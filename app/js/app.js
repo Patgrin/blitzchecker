@@ -109,8 +109,8 @@ function showApp() {
   const view = h('main', { id: 'view', class: 'view' });
   const nav = h('nav', { class: 'tabbar' });
   const items = isChild
-    ? [['#/', '🏠', 'Start'], ['#/termine', '📅', 'Termine'], ['#/verlauf', '📚', 'Verlauf'], ['#/leistungen', '🏆', 'Leistungen'], ['#/konto', '💰', 'Konto']]
-    : [['#/', '✅', 'Prüfen'], ['#/auszahlungen', '💶', 'Auszahlung'], ['#/termine', '📅', 'Termine'], ['#/buchungen', '📒', 'Buchungen'], ['#/uebersicht', '📊', 'Übersicht'], ['#/verwaltung', '⚙️', 'Mehr']];
+    ? [['#/', '🏠', 'Start'], ['#/termine', '📅', 'Termine'], ['#/verlauf', '📚', 'Verlauf'], ['#/leistungen', '🏆', 'Leistungen'], ['#/shop', '🎁', 'Shop'], ['#/konto', '💰', 'Konto']]
+    : [['#/', '✅', 'Prüfen'], ['#/auszahlungen', '🎁', 'Wünsche'], ['#/termine', '📅', 'Termine'], ['#/buchungen', '📒', 'Buchungen'], ['#/uebersicht', '📊', 'Übersicht'], ['#/verwaltung', '⚙️', 'Mehr']];
   nav.replaceChildren(...items.map(([href, ico, label]) => h('a', { href, 'data-path': href.slice(1) }, h('span', { class: 'ico' }, ico), h('span', null, label))));
   const net = h('span', { class: 'net' });
   const updNet = () => { net.textContent = navigator.onLine ? '' : 'offline'; net.classList.toggle('off', !navigator.onLine); };
@@ -150,6 +150,7 @@ function showApp() {
     route('/leistungen', mount(child.childAchievements));
     route('/leistung/:id', mount(child.achievementForm));
     route('/konto', mount(child.childWallet));
+    route('/shop', mount(child.childShop));
   } else {
     route('/', mount(parent.parentReview));
     route('/auszahlungen', mount(parent.parentPayouts));

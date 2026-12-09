@@ -12,6 +12,7 @@ import { proofEditor } from './proofs.js';
 import { uploadAll, localPhotos } from '../photos.js';
 import { pushCard } from '../push.js';
 import { startTour } from '../tour.js';
+import { buddySvg, buddySays, buddyName, celebrate, BUDDY_COLORS } from '../buddy.js';
 
 const me = () => state.me.user_id;
 const fam = () => state.family;
@@ -56,15 +57,17 @@ export async function childHome(view) {
 
   view.replaceChildren(
     h('section', { class: 'hero card' },
+      buddyGreeting(ov, plan, today, open),
       h('div', { class: 'hero-top' },
         h('div', null, h('div', { class: 'hello' }, `Hallo ${state.me.display_name}!`),
+          streakLine(ov.streak, today),
           h('div', { class: 'level' }, h('span', { class: 'lvl-badge' }, `Level ${lv.level}`),
             h('div', { class: 'bar' }, h('i', { style: { width: `${(lv.progress / lv.of) * 100}%` } })),
             h('small', null, `${fmtPoints(lv.of - lv.progress)} Punkte bis Level ${lv.level + 1}`))),
         h('a', { class: 'wallet', href: '#/konto' },
           h('div', { class: 'big' }, fmtPoints(ov.available)), h('div', null, 'Punkte verfügbar'), h('div', { class: 'euro' }, euro(ov.available)))),
       h('div', { class: 'hero-sub' },
-        ov.reserved ? h('span', null, `🔒 ${fmtPoints(ov.reserved)} für Auszahlung reserviert`) : null,
+        ov.reserved ? h('span', null, `🔒 ${fmtPoints(ov.reserved)} für Wünsche/Auszahlung reserviert`) : null,
         ov.pending_seconds || ov.pending_grade_points ? h('span', null, `⏳ vorgemerkt: ${[ov.pending_seconds ? `${duration(ov.pending_seconds)} Lernzeit` : '', ov.pending_grade_points ? `${fmtPoints(ov.pending_grade_points)} Notenpunkte` : ''].filter(Boolean).join(' + ')} (wartet auf Freigabe)`) : null,
         h('span', null, `⏱️ Noch ${duration(ov.seconds_to_next_block)} bestätigte Lernzeit bis zu den nächsten ${ov.points_per_block} Punkten`))),
     errs.length ? h('div', { class: 'card warn' }, h('b', null, 'Synchronisierung: '), errs.map((e) => h('div', null, e.message)),
@@ -85,7 +88,65 @@ export async function childHome(view) {
       h('a', { class: 'link', href: '#/termine' }, 'Alle Termine ansehen →')),
     ov.goal ? goalCard(ov) : h('a', { class: 'card ghost-card', href: '#/konto' }, '🎯 Lege ein Sparziel fest – z. B. „30 Euro für mein Wunschspiel“'),
   );
+  celebrateNews(ov);
   return cleanupTimer;
+}
+
+// ---------------------------------------------------------------------------
+// Buddy, Serie, Feiern
+// ---------------------------------------------------------------------------
+function streakLine(st, today) {
+  if (!st) return null;
+  const ws = weekStart(today);
+  const days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  return h('div', null,
+    h('span', { class: `streak-chip ${st.current ? '' : 'cold'}` }, st.current ? `🔥 ${st.current} ${st.current === 1 ? 'Tag' : 'Tage'} Lernserie` : '🔥 Starte deine Lernserie'),
+    st.joker_used ? h('small', null, ' 🃏 Joker dieser Woche genutzt') : null,
+    h('div', { class: 'week-dots', title: 'Diese Woche gelernt' }, days.map((d, i) => {
+      const day = addDays(ws, i);
+      return h('i', { class: `${(st.week ?? []).includes(day) ? 'on' : ''} ${day === today ? 'today' : ''}` }, d);
+    })));
+}
+
+function pickGreeting(ov, plan, today, open) {
+  const st = ov.streak ?? {};
+  const name = state.me.display_name;
+  const hour = new Date(serverNow()).getHours();
+  const tomorrow = plan.exams.find((e) => e.status === 'planned' && diffDays(e.exam_date, today) === 1);
+  const drafts = open.filter((s) => s.status === 'draft').length;
+  if (ov.open_queries) return { mood: 'think', text: 'Deine Eltern haben eine Rückfrage. Schau sie dir kurz an – dann geht’s weiter!' };
+  if (drafts) return { mood: 'think', text: `Du hast noch ${drafts === 1 ? 'eine Lerneinheit' : `${drafts} Lerneinheiten`} nicht abgeschickt. Foto dazu und „Zur Freigabe senden“ – fertig!` };
+  if (tomorrow) return { mood: 'think', text: `Morgen ist ${examLabel(tomorrow, subjectById(tomorrow.subject_id))}. Eine kurze Wiederholung heute macht dich sicher. Du schaffst das!` };
+  if (st.today_done) return { mood: 'proud', text: st.current > 1 ? `Stark, ${name}! Schon ${st.current} Tage in Folge gelernt. 🔥 Morgen geht’s weiter!` : `Super, heute hast du schon gelernt! Morgen weitermachen, dann wächst deine Serie. 🔥` };
+  if (st.current > 0) return { mood: 'happy', text: `Lern heute noch mindestens 5 Minuten – dann wird deine Serie ${st.current + 1} Tage lang! 🔥` };
+  if (ov.pending_seconds) return { mood: 'happy', text: 'Deine Eltern schauen sich gerade deine Lernzeit an. Bald gibt’s Punkte!' };
+  if (hour >= 21 || hour < 6) return { mood: 'sleepy', text: 'Schon spät … Ausgeschlafen lernt es sich am besten. Bis morgen!' };
+  return { mood: 'happy', text: `${hour < 12 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend'}, ${name}! Wollen wir zusammen ein bisschen lernen? Jede Minute zählt.` };
+}
+
+function buddyGreeting(ov, plan, today, open) {
+  const g = pickGreeting(ov, plan, today, open);
+  return buddySays({ ...state.me, buddy: ov.buddy }, g.text, { mood: g.mood });
+}
+
+/** Neue Punkte, Level-Aufstieg und Freischaltungen seit dem letzten Besuch feiern */
+async function celebrateNews(ov) {
+  const key = `seen:${me()}`;
+  const seen = await kvGet(key);
+  const unlocked = (ov.buddy_items ?? []).filter((i) => i.unlocked).map((i) => i.key);
+  const now = { points: ov.lifetime_points, level: ov.level, unlocked, best: ov.streak?.best ?? 0 };
+  await kvSet(key, now);
+  if (!seen) return;   // erster Besuch: nichts nachfeiern
+  const member = { ...state.me, buddy: ov.buddy };
+  const fresh = (ov.buddy_items ?? []).filter((i) => i.unlocked && !(seen.unlocked ?? []).includes(i.key));
+  if (ov.level > seen.level) {
+    await celebrate(member, { title: `Level ${ov.level}! 🎉`, text: fresh.length ? `Neu für ${buddyName(member)}: ${fresh.map((i) => i.label).join(', ')}. Schau unter 💰 Konto vorbei!` : 'Du wirst immer besser!' });
+  } else if (ov.lifetime_points > seen.points) {
+    await celebrate(member, { title: `+${fmtPoints(ov.lifetime_points - seen.points)} Punkte!`, text: 'Deine Eltern haben deine Leistung bestätigt. Weiter so!', mood: 'proud' });
+    if (fresh.length) await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto anziehen!` });
+  } else if (fresh.length) {
+    await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto anziehen!` });
+  }
 }
 
 function prepCard(p, plan, today) {
@@ -326,7 +387,12 @@ export async function childSession(view, { id }) {
           finally { progress.textContent = ''; proofs.refresh(); }
         }
         await call('session_submit', { p_session: id });
-        toast('Eingereicht! Deine Eltern sehen sich das an.', 'ok');
+        const ov2 = await call('child_overview', { p_child: me() }).catch(() => null);
+        const st = ov2?.streak;
+        await celebrate({ ...state.me, buddy: ov2?.buddy ?? state.me.buddy }, {
+          title: 'Abgeschickt! 🚀',
+          text: `${duration(s.measured_seconds)} gelernt – deine Eltern sehen sich das an.${st?.current > 1 ? ` Deine Lernserie: ${st.current} Tage 🔥` : ''}`,
+        });
         go('#/');
       }, 'btn primary big'))));
   syncNoPhoto();
@@ -592,6 +658,7 @@ export async function childWallet(view) {
         h('div', null, h('small', null, 'Reserviert'), h('b', null, fmtPoints(ov.reserved)), h('small', null, euro(ov.reserved))),
         h('div', null, h('small', null, 'Wartet auf Freigabe'), h('b', null, duration(ov.pending_seconds)), h('small', null, ov.pending_grade_points ? `+ ${fmtPoints(ov.pending_grade_points)} Notenpunkte` : 'Lernzeit'))),
       h('p', { class: 'muted small' }, `Restzeit bis zum nächsten Punkteblock: ${duration(ov.seconds_to_next_block)} (${duration(ov.bank_seconds)} schon gesammelt).`)),
+    buddyCard(ov, () => childWallet(view)),
     ov.goal ? goalCard(ov) : null,
     h('button', { class: 'btn ghost', onclick: editGoal }, ov.goal ? 'Sparziel ändern' : '🎯 Sparziel festlegen'),
     h('section', { class: 'card' }, h('h2', null, '💶 Auszahlung'),
@@ -620,5 +687,89 @@ export async function childWallet(view) {
     h('section', { class: 'card' }, h('h2', null, 'ℹ️ So funktionieren die Belohnungen'), ruleExplanation(ov.rule ?? state.rule)),
     h('button', { class: 'btn ghost', onclick: () => startTour('child', { force: true }) }, '🧭 Anleitung noch einmal ansehen'),
     installHelp(),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mein Buddy: Name, Farbe, Ausrüstung
+// ---------------------------------------------------------------------------
+function buddyCard(ov, reload) {
+  const b = { color: 'violet', acc: 'none', ...(ov.buddy ?? {}) };
+  const items = ov.buddy_items ?? [];
+  const preview = h('div');
+  const showPreview = (mood = 'happy') => preview.replaceChildren(buddySvg({ color: b.color, acc: b.acc, mood, size: 120 }));
+  const save = async (patch) => {
+    try {
+      const r = await call('set_buddy', { p_name: patch.name ?? null, p_color: patch.color ?? null, p_acc: patch.acc ?? null });
+      state.me.buddy = r; Object.assign(b, r); showPreview('cheer'); render();
+    } catch (e) { showError(e); }
+  };
+  const pickers = h('div');
+  const render = () => pickers.replaceChildren(
+    h('div', { class: 'lbl' }, 'Farbe'),
+    h('div', { class: 'pick' }, items.filter((i) => i.type === 'color').map((i) => h('button', {
+      type: 'button', class: `${b.color === i.key ? 'on' : ''} ${i.unlocked ? '' : 'locked'}`, title: i.unlocked ? i.label : `Freischalten: ${i.need}`,
+      onclick: () => (i.unlocked ? save({ color: i.key }) : toast(`🔒 ${i.label}: ${i.need}`)),
+    }, h('span', { class: 'sw', style: { background: BUDDY_COLORS[i.key] } }), i.unlocked ? i.label : `🔒 ${i.need}`))),
+    h('div', { class: 'lbl' }, 'Ausrüstung'),
+    h('div', { class: 'pick' }, items.filter((i) => i.type === 'acc').map((i) => h('button', {
+      type: 'button', class: `${b.acc === i.key ? 'on' : ''} ${i.unlocked ? '' : 'locked'}`,
+      onclick: () => (i.unlocked ? save({ acc: i.key }) : toast(`🔒 ${i.label}: ${i.need}`)),
+    }, i.unlocked ? i.label : `🔒 ${i.label} · ${i.need}`))));
+  showPreview(); render();
+  const rename = async () => {
+    const n = await promptDialog('Wie soll dein Buddy heißen?', { value: buddyName({ buddy: b }), multiline: false, min: 1, ok: 'Speichern' });
+    if (n) await save({ name: n.slice(0, 20) });
+    reload();
+  };
+  return h('section', { class: 'card' },
+    h('h2', null, `🐣 ${buddyName({ buddy: b })} – dein Lern-Buddy`),
+    h('div', { class: 'buddy-edit' }, preview,
+      h('div', null, h('p', { class: 'muted small' }, 'Mit jedem Level und jeder Lernserie schaltest du neue Sachen frei.'),
+        h('button', { class: 'btn ghost small', onclick: rename }, '✏️ Namen ändern'))),
+    pickers);
+}
+
+// ---------------------------------------------------------------------------
+// Belohnungs-Shop
+// ---------------------------------------------------------------------------
+export async function childShop(view) {
+  const [ov, rewards, wishes] = await Promise.all([
+    call('child_overview', { p_child: me() }),
+    rows(sb.from('rewards').select('*').eq('active', true).order('sort').order('cost_points')),
+    rows(sb.from('reward_redemptions').select('*').order('requested_at', { ascending: false }).limit(30)),
+  ]);
+  const rule = ov.rule ?? state.rule;
+  const learnMin = (pts) => Math.ceil((pts / rule.time_points_per_block) * (rule.time_block_seconds / 60));
+  const member = { ...state.me, buddy: ov.buddy };
+  const open = wishes.filter((w) => w.status === 'requested');
+  const redeem = async (r) => {
+    if (!(await confirmDialog(`${r.emoji} ${r.title} für ${fmtPoints(r.cost_points)} Punkte einlösen? Deine Eltern bekommen Bescheid und bestätigen, wenn du es bekommen hast.`, { ok: 'Einlösen' }))) return;
+    await call('reward_redeem', { p_id: crypto.randomUUID(), p_reward: r.id });
+    await celebrate(member, { title: 'Wunsch abgeschickt!', text: `${r.emoji} ${r.title} – deine Eltern melden sich.`, mood: 'cheer', button: 'Super!' });
+    childShop(view);
+  };
+  view.replaceChildren(
+    h('h1', null, '🎁 Belohnungen'),
+    h('section', { class: 'card' }, h('div', { class: 'points-head' },
+      buddySays(member, rewards.length ? `Du hast ${fmtPoints(ov.available)} Punkte. Worauf sparst du?` : 'Deine Eltern haben noch keine Belohnungen eingetragen. Frag sie doch mal!', { mood: 'happy', size: 72 }))),
+    open.length ? h('section', { class: 'card info' }, h('h2', null, '⏳ Deine offenen Wünsche'),
+      h('div', { class: 'list' }, open.map((w) => h('div', { class: 'item' },
+        h('div', { class: 'grow' }, h('b', null, `${w.emoji} ${w.title}`), h('div', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte reserviert · ${fmtDateTime(w.requested_at)}`)),
+        action('Zurückziehen', async () => { await call('reward_withdraw', { p_id: w.id }); childShop(view); }, 'btn ghost small'))))) : null,
+    rewards.length ? h('div', { class: 'shop' }, rewards.map((r) => {
+      const can = ov.available >= r.cost_points;
+      return h('div', { class: `reward ${can ? '' : 'cant'}` },
+        h('div', { class: 'em' }, r.emoji), h('b', null, r.title),
+        h('div', { class: 'cost' }, `${fmtPoints(r.cost_points)} Punkte`),
+        h('small', { class: 'muted' }, `≈ ${duration(learnMin(r.cost_points) * 60)} lernen`),
+        can ? action('Einlösen', () => redeem(r), 'btn primary small')
+          : h('div', null, h('div', { class: 'bar' }, h('i', { style: { width: `${Math.min(100, (ov.available / r.cost_points) * 100)}%` } })),
+            h('small', { class: 'muted' }, `noch ${fmtPoints(r.cost_points - ov.available)} Punkte`)));
+    })) : null,
+    wishes.filter((w) => w.status !== 'requested').length ? h('section', { class: 'card' }, h('h2', null, 'Verlauf'),
+      h('div', { class: 'list' }, wishes.filter((w) => w.status !== 'requested').map((w) => h('div', { class: 'item' },
+        h('div', { class: 'grow' }, h('b', null, `${w.emoji} ${w.title}`), h('div', { class: 'muted small' }, fmtDateTime(w.decided_at ?? w.requested_at), w.note ? ` · ${w.note}` : '')),
+        statusBadge(w.status))))) : null,
   );
 }

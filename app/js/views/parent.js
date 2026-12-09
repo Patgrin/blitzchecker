@@ -36,10 +36,11 @@ function needChild(view) {
 // ---------------------------------------------------------------------------
 export async function parentReview(view) {
   if (needChild(view)) return;
-  const [sessions, achs, payouts] = await Promise.all([
+  const [sessions, achs, payouts, wishes] = await Promise.all([
     rows(sb.from('sessions').select('*').eq('status', 'submitted').order('submitted_at')),
     rows(sb.from('achievements').select('*').eq('status', 'submitted').order('submitted_at')),
     rows(sb.from('payout_requests').select('*').eq('status', 'requested')),
+    rows(sb.from('reward_redemptions').select('id').eq('status', 'requested')),
   ]);
   const ids = sessions.map((s) => s.id), aids = achs.map((a) => a.id);
   const photos = ids.length || aids.length ? await rows(sb.from('photos').select('*').is('deleted_at', null)
@@ -47,7 +48,7 @@ export async function parentReview(view) {
   const reload = () => parentReview(view);
   view.replaceChildren(
     h('h1', null, 'Prüfliste'),
-    payouts.length ? h('a', { class: 'card alert', href: '#/auszahlungen' }, `💶 ${payouts.length} offene Auszahlungsanfrage(n)`) : null,
+    payouts.length || wishes.length ? h('a', { class: 'card alert', href: '#/auszahlungen' }, `🎁 ${payouts.length + wishes.length} offene(r) Wunsch/Auszahlung`) : null,
     !sessions.length && !achs.length ? empty('Alles erledigt – nichts zu prüfen. 👍') : null,
     ...sessions.map((s) => sessionReviewCard(s, photos.filter((p) => p.session_id === s.id), reload)),
     ...achs.map((a) => achievementReviewCard(a, photos.filter((p) => p.achievement_id === a.id), reload)),
@@ -188,14 +189,38 @@ function achievementReviewCard(a, photos, reload) {
 // Auszahlungen
 // ---------------------------------------------------------------------------
 export async function parentPayouts(view) {
-  const list = await rows(sb.from('payout_requests').select('*').order('requested_at', { ascending: false }).limit(100));
+  const [list, wishes, rewards] = await Promise.all([
+    rows(sb.from('payout_requests').select('*').order('requested_at', { ascending: false }).limit(100)),
+    rows(sb.from('reward_redemptions').select('*').order('requested_at', { ascending: false }).limit(100)),
+    rows(sb.from('rewards').select('*').order('sort').order('cost_points')),
+  ]);
   const open = list.filter((r) => r.status === 'requested');
+  const openW = wishes.filter((w) => w.status === 'requested');
   const reload = () => parentPayouts(view);
+  const rule = state.rule;
+  const ppm = rule.time_points_per_block / (rule.time_block_seconds / 60);   // Punkte je Lernminute
+  const history = [
+    ...list.filter((r) => r.status !== 'requested').map((r) => ({ at: r.decided_at ?? r.requested_at, child: r.child_id, text: `💶 ${euro(r.points)}`, status: r.status, note: r.note })),
+    ...wishes.filter((w) => w.status !== 'requested').map((w) => ({ at: w.decided_at ?? w.requested_at, child: w.child_id, text: `${w.emoji} ${w.title} (${fmtPoints(w.points)} P.)`, status: w.status, note: w.note })),
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 100);
+
   view.replaceChildren(
-    h('h1', null, 'Auszahlungen'),
-    h('p', { class: 'muted' }, 'Ablauf: Kind fragt an → Punkte sind reserviert → ihr zahlt außerhalb der App aus → hier „Ausgezahlt“ bestätigen. Es gibt keine Bank-Anbindung.'),
-    open.length ? open.map((r) => h('section', { class: 'card' },
-      h('div', { class: 'row between' }, h('b', null, `${memberName(r.child_id)}: ${euro(r.points)}`), h('small', { class: 'muted' }, fmtDateTime(r.requested_at))),
+    h('h1', null, 'Wünsche & Auszahlungen'),
+    h('p', { class: 'muted' }, 'Ablauf: Kind wünscht sich etwas → Punkte sind reserviert → ihr gebt es ihm → hier bestätigen. Erst dann werden die Punkte abgebucht.'),
+    !open.length && !openW.length ? empty('Keine offenen Wünsche.') : null,
+    openW.map((w) => h('section', { class: 'card' },
+      h('div', { class: 'row between' }, h('b', null, `${w.emoji} ${memberName(w.child_id)}: ${w.title}`), h('small', { class: 'muted' }, fmtDateTime(w.requested_at))),
+      h('p', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte${w.minutes ? ` · ${w.minutes} min Bildschirmzeit` : ''}`),
+      h('div', { class: 'row end wrap' },
+        action('Noch nicht', async () => {
+          const m = await promptDialog('Wunsch ablehnen', { label: 'Kurze Erklärung (z. B. „Heute nicht, gern am Wochenende“) – die Punkte werden wieder frei', ok: 'Ablehnen' }); if (!m) return;
+          await call('reward_decide', { p_id: w.id, p_action: 'rejected', p_note: m }); reload();
+        }, 'btn ghost'),
+        action('🎉 Erhalten', async () => {
+          await call('reward_decide', { p_id: w.id, p_action: 'given', p_note: null }); toast('Eingelöst', 'ok'); reload();
+        }, 'btn primary')))),
+    open.map((r) => h('section', { class: 'card' },
+      h('div', { class: 'row between' }, h('b', null, `💶 ${memberName(r.child_id)}: ${euro(r.points)}`), h('small', { class: 'muted' }, fmtDateTime(r.requested_at))),
       h('div', { class: 'row end wrap' },
         action('Ablehnen', async () => {
           const m = await promptDialog('Anfrage ablehnen', { label: 'Kurze Erklärung (Punkte werden wieder frei)', ok: 'Ablehnen' }); if (!m) return;
@@ -204,11 +229,74 @@ export async function parentPayouts(view) {
         action('💶 Ausgezahlt', async () => {
           if (!(await confirmDialog(`Bestätigen, dass ${euro(r.points)} an ${memberName(r.child_id)} ausgezahlt wurden? Das Guthaben wird einmalig belastet.`, { ok: 'Ausgezahlt' }))) return;
           await call('payout_decide', { p_id: r.id, p_action: 'paid', p_note: null }); toast('Auszahlung gebucht', 'ok'); reload();
-        }, 'btn primary')))) : empty('Keine offenen Anfragen.'),
-    h('h2', null, 'Verlauf'),
-    h('div', { class: 'list' }, list.filter((r) => r.status !== 'requested').map((r) => h('div', { class: 'item' },
-      h('div', { class: 'grow' }, h('b', null, `${memberName(r.child_id)}: ${euro(r.points)}`), h('div', { class: 'muted small' }, `angefragt ${fmtDateTime(r.requested_at)} · erledigt ${fmtDateTime(r.decided_at)}`, r.note ? ` · ${r.note}` : '')),
-      statusBadge(r.status)))));
+        }, 'btn primary')))),
+    h('section', { class: 'card' },
+      h('h2', null, '🎁 Belohnungs-Shop'),
+      h('p', { class: 'muted small' }, `Ihr legt fest, was es gibt und wie viele Punkte es kostet. Zur Orientierung: ${rule.time_points_per_block} Punkte = ${Math.round(rule.time_block_seconds / 60)} min Lernen.`),
+      rewards.length ? h('div', { class: 'list' }, rewards.map((r) => h('div', { class: `item ${r.active ? '' : 'muted'}` },
+        h('div', { class: 'grow' }, h('b', null, `${r.emoji} ${r.title}`), h('div', { class: 'muted small' },
+          `${fmtPoints(r.cost_points)} Punkte ≈ ${Math.round(r.cost_points / ppm)} min Lernen${r.active ? '' : ' · ausgeblendet'}`)),
+        h('button', { class: 'mini', onclick: () => editReward(r, rule, reload) }, 'Bearbeiten'))))
+        : action('Vorschläge übernehmen (Handyzeit, Süßes, Filmabend …)', async () => { await call('seed_default_rewards'); reload(); }, 'btn secondary'),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => editReward(null, rule, reload) }, '+ Neue Belohnung'))),
+    history.length ? h('h2', null, 'Verlauf') : null,
+    h('div', { class: 'list' }, history.map((x) => h('div', { class: 'item' },
+      h('div', { class: 'grow' }, h('b', null, `${memberName(x.child)}: ${x.text}`), h('div', { class: 'muted small' }, fmtDateTime(x.at), x.note ? ` · ${x.note}` : '')),
+      statusBadge(x.status)))));
+}
+
+/** Belohnung anlegen/bearbeiten. Bei Bildschirmzeit rechnet der Dialog „X min Lernen = Y min Handyzeit“ in Punkte um. */
+async function editReward(r, rule, reload) {
+  const ppm = rule.time_points_per_block / (rule.time_block_seconds / 60);
+  const res = await modal((close) => {
+    const emoji = h('input', { value: r?.emoji ?? '📱', maxlength: 8, style: { width: '5rem', textAlign: 'center', fontSize: '1.4rem' } });
+    const title = h('input', { value: r?.title ?? '', maxlength: 60, placeholder: 'z. B. 15 min Handyzeit' });
+    const kind = select([['screen', '📱 Bildschirmzeit'], ['treat', '🍫 Süßes / Leckerei'], ['activity', '🎬 Erlebnis / Ausnahme'], ['other', '🎁 Sonstiges']], r?.kind ?? 'screen');
+    const screenMin = h('input', { type: 'number', min: 1, max: 600, value: r?.minutes ?? 15 });
+    const learnMin = h('input', { type: 'number', min: 1, max: 6000, value: Math.max(1, Math.round((r?.cost_points ?? 25) / ppm)) });
+    const cost = h('input', { type: 'number', min: 1, step: 1, value: r?.cost_points ?? 25 });
+    const active = h('input', { type: 'checkbox', checked: r?.active ?? true });
+    const info = h('p', { class: 'info small' });
+    const screenBox = h('div', null, field('Wie viele Minuten Bildschirmzeit?', screenMin));
+    const upd = (from) => {
+      if (from === 'learn') cost.value = Math.max(1, Math.round(+learnMin.value * ppm));
+      if (from === 'cost') learnMin.value = Math.max(1, Math.round(+cost.value / ppm));
+      screenBox.classList.toggle('hidden', kind.value !== 'screen');
+      info.textContent = kind.value === 'screen'
+        ? `Für ${learnMin.value} min Lernen gibt es ${screenMin.value} min Bildschirmzeit (${cost.value} Punkte).`
+        : `Kostet ${cost.value} Punkte – das sind etwa ${learnMin.value} min Lernen.`;
+      if (kind.value === 'screen' && !r && (!title.value || /min (Handy|Bildschirm)zeit$/.test(title.value))) title.value = `${screenMin.value} min Handyzeit`;
+    };
+    learnMin.addEventListener('input', () => upd('learn'));
+    cost.addEventListener('input', () => upd('cost'));
+    screenMin.addEventListener('input', () => upd());
+    kind.addEventListener('change', () => upd());
+    upd();
+    return h('div', null, h('h3', null, r ? 'Belohnung bearbeiten' : 'Neue Belohnung'),
+      h('div', { class: 'row' }, field('Symbol', emoji), field('Name', title)),
+      field('Art', kind), screenBox,
+      field('Dafür lernen (Minuten)', learnMin, 'Rechnet automatisch in Punkte um – oder trag die Punkte direkt ein.'),
+      field('Punkte', cost), info,
+      h('label', { class: 'check' }, active, ' Im Shop anzeigen'),
+      h('div', { class: 'row end' },
+        r ? h('button', { class: 'btn danger', onclick: () => close({ del: true }) }, 'Löschen') : null,
+        h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
+        h('button', { class: 'btn primary', onclick: () => {
+          if (!title.value.trim()) { toast('Bitte einen Namen angeben.', 'error'); title.focus(); return; }
+          close({ emoji: emoji.value, title: title.value.trim(), kind: kind.value, minutes: kind.value === 'screen' ? Math.round(+screenMin.value) : null, cost: Math.round(+cost.value), active: active.checked });
+        } }, 'Speichern')));
+  });
+  if (!res) return;
+  try {
+    if (res.del) {
+      if (!(await confirmDialog(`„${r.title}“ löschen? Offene Wünsche bleiben erhalten.`, { ok: 'Löschen', danger: true }))) return;
+      await call('delete_reward', { p_id: r.id });
+    } else {
+      await call('upsert_reward', { p_id: r?.id ?? null, p_title: res.title, p_emoji: res.emoji, p_kind: res.kind, p_minutes: res.minutes, p_cost: res.cost, p_active: res.active, p_sort: r?.sort ?? null });
+      toast('Gespeichert', 'ok');
+    }
+    reload();
+  } catch (e) { showError(e); }
 }
 
 // ---------------------------------------------------------------------------
@@ -287,13 +375,13 @@ export async function parentLedger(view) {
             const pts = h('input', { type: 'number', min: 1, max: Math.abs(l.points), value: Math.abs(l.points + (reversed.get(l.id) ?? 0)) });
             const reason = h('textarea', { rows: 2, placeholder: 'z. B. Versehentlich doppelt gebucht' });
             return h('div', null, h('h3', null, `Gegenbuchung zu #${l.id}`), h('p', { class: 'muted small' }, 'Für versehentliche Buchungen. Die ursprüngliche Buchung bleibt sichtbar. Keine Strafabzüge.'),
-              l.kind === 'payout' ? h('p', null, 'Die irrtümlich gebuchte Auszahlung wird vollständig zurückgegeben.') : field('Punkte zurücknehmen', pts),
+              ['payout', 'reward'].includes(l.kind) ? h('p', null, 'Die irrtümlich gebuchte Auszahlung/Belohnung wird vollständig zurückgegeben.') : field('Punkte zurücknehmen', pts),
               field('Begründung (Pflicht)', reason),
               h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
                 h('button', { class: 'btn danger', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gegenbuchen')));
           });
           if (!r) return;
-          await call('reverse_ledger', { p_id: crypto.randomUUID(), p_entry: l.id, p_points: l.kind === 'payout' ? null : r.points, p_reason: r.reason }).catch(showError);
+          await call('reverse_ledger', { p_id: crypto.randomUUID(), p_entry: l.id, p_points: ['payout', 'reward'].includes(l.kind) ? null : r.points, p_reason: r.reason }).catch(showError);
           reload();
         } }, 'Gegenbuchung') : null)))),
   );

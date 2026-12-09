@@ -27,6 +27,13 @@ berechnet; der Sekundentakt ist nur Anzeige. Bestätigte Sekunden laufen in ein 
 geändert; eindeutige Schlüssel verhindern Doppelbuchungen. Regeländerungen sind versioniert und bewerten
 Zusagen und Restzeit nie schlechter.
 
+**Belohnungen & Spielspaß:** Neben Taschengeld legen Eltern unter 🎁 Wünsche einen Belohnungs-Shop an
+(z. B. „Für 20 min Lernen gibt es 15 min Handyzeit“, Süßes, Filmabend). Einlösen läuft wie eine Auszahlung:
+Punkte werden reserviert und erst abgebucht, wenn die Eltern „Erhalten“ bestätigen; das Level sinkt dadurch nicht.
+Der Lern-Buddy (Name/Farbe/Ausrüstung wählbar, Freischaltungen über Level, Lernserie und Einheiten) begrüßt das
+Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingereichter Lernzeit; ein Joker pro Woche
+überbrückt einen freien Tag. App- und Buddy-Name stehen zentral in `app/js/brand.js`.
+
 ## Einrichtung (einmalig)
 
 ### 1. Supabase-Projekt
@@ -104,4 +111,4 @@ Datenbankänderungen als **neue** Datei in `supabase/migrations/` anlegen und mi
 - **Offline:** laufende Einheit, Start/Pause/Stopp und Foto-Entwürfe bleiben auf dem Gerät und werden beim
   nächsten Öffnen mit Verbindung übertragen (als „Offline erfasst“ markiert). Einreichen, Freigaben und
   Auszahlungsanfragen brauchen eine Serververbindung.
-- Keine Untis-Synchronisation, keine KI-Bewertung, keine Bank-/Zahlungsanbindung, keine Rangliste, keine Serien.
+- Keine Untis-Synchronisation, keine KI-Bewertung, keine Bank-/Zahlungsanbindung, keine Rangliste zwischen Kindern.
