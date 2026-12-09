@@ -228,3 +228,21 @@ input[type=color] { padding: .2rem; height: 46px; }
   #toasts { bottom: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Anleitung */
+.tour { text-align: center; }
+.tour h3 { margin: .3rem 0 .5rem; }
+.tour p { text-align: left; }
+.tour-icon { font-size: 3rem; line-height: 1.2; }
+.tour-dots { display: flex; gap: 6px; justify-content: center; margin: .2rem 0 .6rem; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.tour-dots i.seen { background: #c7c3f3; }
+.tour-dots i.on { background: var(--pri); width: 22px; border-radius: 4px; }
+.tour-demo { margin: .8rem 0 1rem; display: flex; justify-content: center; }
+.tour-mock { pointer-events: none; flex: 0 1 auto !important; }
+.tour .row.between { margin-top: 1rem; }
+.howto { background: #eef2ff; border-radius: 14px; padding: .7rem .9rem; margin: .6rem 0; }
+.steps { margin: .4rem 0 0; padding-left: 1.4rem; }
+.steps li { margin: .25rem 0; color: var(--muted); }
+.steps li.now { color: var(--ink); }
+.steps li.done { color: var(--ok); text-decoration: none; }

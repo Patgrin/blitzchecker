@@ -10,6 +10,8 @@ import { activePreparations, reminders, dayAgenda, examLabel, prepPrompt, leadOf
 import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, photoStrip, sessionSummary, achievementTitle, ruleExplanation, installHelp } from './common.js';
 import { proofEditor } from './proofs.js';
 import { uploadAll, localPhotos } from '../photos.js';
+import { pushCard } from '../push.js';
+import { startTour } from '../tour.js';
 
 const me = () => state.me.user_id;
 const fam = () => state.family;
@@ -274,7 +276,19 @@ export async function childSession(view, { id }) {
   const fillTasks = () => taskSel.replaceChildren(h('option', { value: '' }, '– keine Aufgabe –'),
     ...plan.tasks.filter((t) => t.exam_id === examSel.value && (!t.done_at || t.id === s.task_id)).map((t) => h('option', { value: t.id, selected: t.id === s.task_id }, `${fmtDate(t.due_date, { year: false })}: ${t.title}`)));
   examSel.addEventListener('change', fillTasks); fillTasks();
-  const proofs = proofEditor({ targetType: 'session', targetId: id, serverPhotos: photos, editable: true });
+  // Schritt-für-Schritt-Hilfe oben: zeigt, was noch fehlt
+  const steps = h('ol', { class: 'steps' });
+  const updSteps = async () => {
+    const n = photos.filter((p) => !p.deleted_at).length + (await localPhotos(id)).length;
+    const proofOk = n > 0 || (noPhoto.checked && noPhotoDesc.value.trim().length >= 3);
+    steps.replaceChildren(
+      h('li', { class: proofOk ? 'done' : 'now' }, proofOk ? `Nachweis ✓ ${n ? `(${n} Foto${n > 1 ? 's' : ''})` : '(ohne Foto)'}` : h('span', null, h('b', null, 'Foto machen'), ' – „📷 Foto aufnehmen“ tippen und dein Heft fotografieren')),
+      h('li', { class: proofOk ? 'now' : '' }, 'Optional: kurz aufschreiben, was du gelernt hast'),
+      h('li', { class: proofOk ? 'now' : '' }, h('b', null, '„📤 Zur Freigabe senden“'), ' ganz unten tippen'));
+  };
+  const proofs = proofEditor({ targetType: 'session', targetId: id, serverPhotos: photos, editable: true, onChange: updSteps });
+  noPhoto.addEventListener('change', updSteps);
+  noPhotoDesc.addEventListener('input', updSteps);
   const save = () => call('session_update', { p_session: id, p_subject: s.subject_id, p_goal: goal.value.trim() || s.goal, p_exam: examSel.value || null,
     p_task: taskSel.value || null, p_note: note.value, p_no_photo: noPhoto.checked, p_no_photo_desc: noPhotoDesc.value });
   const progress = h('div', { class: 'muted' });
@@ -282,6 +296,7 @@ export async function childSession(view, { id }) {
   view.replaceChildren(h('section', { class: 'card summary', style: { '--c': subj?.color } },
     h('div', { class: 'row between' }, h('h2', null, s.status === 'query' ? 'Rückfrage beantworten' : 'Geschafft! 🎉'), statusBadge(s.status)),
     s.status === 'query' ? h('div', { class: 'alert' }, '💬 Rückfrage: ', h('b', null, s.review_note)) : null,
+    h('div', { class: 'howto' }, h('b', null, 'So geht’s weiter:'), steps),
     h('div', { class: 'summary-box' },
       h('div', null, h('small', null, 'Fach'), h('b', null, subj?.name ?? '')),
       h('div', null, h('small', null, 'Aktive Lernzeit'), h('b', { class: 'big' }, duration(s.measured_seconds))),
@@ -315,6 +330,7 @@ export async function childSession(view, { id }) {
         go('#/');
       }, 'btn primary big'))));
   syncNoPhoto();
+  updSteps();
 }
 
 // ---------------------------------------------------------------------------
@@ -600,7 +616,9 @@ export async function childWallet(view) {
       ledger.length ? h('div', { class: 'list' }, ledger.map((l) => h('div', { class: 'item' },
         h('div', { class: 'grow' }, h('b', null, LEDGER_LABEL[l.kind]), h('div', { class: 'muted small' }, fmtDateTime(l.created_at), l.reason ? ` · ${l.reason}` : '')),
         h('b', { class: l.points > 0 ? 'ok' : 'muted' }, `${l.points > 0 ? '+' : ''}${fmtPoints(l.points)}`)))) : empty('Noch keine Buchungen.')),
+    pushCard(),
     h('section', { class: 'card' }, h('h2', null, 'ℹ️ So funktionieren die Belohnungen'), ruleExplanation(ov.rule ?? state.rule)),
+    h('button', { class: 'btn ghost', onclick: () => startTour('child', { force: true }) }, '🧭 Anleitung noch einmal ansehen'),
     installHelp(),
   );
 }

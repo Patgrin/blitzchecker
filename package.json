@@ -3,14 +3,15 @@
   "version": "1.0.0",
   "description": "Lernheld – Lern- und Belohnungs-PWA",
   "scripts": {
-    "test": "node --test tests/unit.test.mjs",
-    "test:server": "node --test --test-reporter=spec tests/server.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/push.test.mjs",
+    "test:server": "node --test --test-reporter=spec tests/server.test.mjs tests/push.server.test.mjs",
     "db:start": "supabase start -x studio,realtime,mailpit,vector,logflare,imgproxy,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
     "functions:serve": "supabase functions serve",
     "config:local": "node tools/config-local.mjs",
     "serve": "node tools/serve.mjs 5173",
-    "icons": "node tools/make-icons.mjs app/icons"
+    "icons": "node tools/make-icons.mjs app/icons",
+    "push:keys": "node tools/push-keys.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

@@ -12,6 +12,7 @@ bestätigen tatsächlich erfolgte Auszahlungen. 1.000 Punkte = 10 €.
 | Hosting | GitHub Pages über GitHub Action (erzeugt `js/config.js` aus Repository-Variablen) | `.github/workflows/pages.yml` |
 | Anmeldung, Datenbank, Dateien | Supabase (Auth, Postgres mit Row-Level-Security, privater Storage-Bucket) | `supabase/migrations/` |
 | Kontenverwaltung | Supabase Edge Function `family-admin` (Kinderkonto ohne E-Mail, Passwort zurücksetzen, 2. Elternteil) | `supabase/functions/family-admin/` |
+| Push-Benachrichtigungen | Postausgang in der Datenbank → pg_net → Edge Function `push-send` (Web Push/VAPID, vorbereitet für APNs); pg_cron für Erinnerungen und Wiederholungen | `supabase/migrations/20261209000001_push.sql`, `supabase/functions/push-send/` |
 
 **Sicherheitsprinzip:** Clients dürfen Tabellen nur *lesen* (RLS: nur eigene Familie, Kinder nur eigene Daten).
 Jede Änderung läuft über serverseitige Funktionen (`public.*` RPC, `SECURITY DEFINER`), die Rolle, Familie und
@@ -53,7 +54,22 @@ Zusagen und Restzeit nie schlechter.
 3. **Settings → Pages → Source: GitHub Actions**. Jeder Push auf `main` veröffentlicht die App unter
    `https://<benutzer>.github.io/lernheld/`.
 
-### 3. Erste Schritte in der App
+### 3. Push-Benachrichtigungen (optional)
+1. `npm run push:keys` erzeugt einmalig VAPID-Schlüssel und ein Geheimnis in `.local/push.json`
+   (**nie neu erzeugen** – sonst müssen alle Geräte Mitteilungen neu einschalten). Das Skript zeigt die nächsten Befehle.
+2. `npx supabase db push` (Tabellen, Trigger, Zeitplan) und `npx supabase functions deploy push-send --no-verify-jwt`.
+3. `npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… PUSH_SECRET=… VAPID_SUBJECT=mailto:<eure Adresse>`
+4. Im Supabase SQL-Editor die Adresse der Funktion und das Geheimnis im Vault hinterlegen:
+   `select vault.create_secret('https://<PROJECT-REF>.supabase.co/functions/v1/push-send', 'lernheld_push_url');`
+   `select vault.create_secret('<PUSH_SECRET>', 'lernheld_push_secret');`
+5. GitHub-Variable `VAPID_PUBLIC_KEY` setzen und neu veröffentlichen. Ohne diese Variable blendet die App die Mitteilungs-Einstellungen aus.
+
+Benachrichtigt werden: Eltern bei neuen Lerneinheiten, Leistungen und Auszahlungswünschen; das Kind bei Freigabe,
+Rückfrage, Ablehnung, Bonus, Nachtrag und Auszahlung sowie einmal täglich zur Wunschuhrzeit, wenn eine Prüfung morgen
+ist, die Vorbereitung beginnt oder Lernaufgaben anstehen. Nie an den Auslöser selbst. Einschalten pro Gerät unter
+💰 Konto bzw. ⚙️ Mehr → 🔔 Mitteilungen. iPhone/iPad: nur in der installierten App (Home-Bildschirm), ab iOS 16.4.
+
+### 4. Erste Schritte in der App
 1. Seite öffnen → **Neu einrichten** → Eltern-E-Mail + Passwort → Familie benennen.
 2. **Mehr → Kinderkonto anlegen** (Name, Benutzername, Passwort). Dabei werden die zehn Prüfungstermine
    aus den Untis-Screenshots genau einmal übernommen.
@@ -68,11 +84,12 @@ Voraussetzung: Docker Desktop.
 ```
 npm install
 npm run db:start            # lokale Supabase-Instanz
-npm run functions:serve     # zweites Terminal: Edge Function
+npm run push:keys           # einmalig; danach .local/functions.env mit PUSH_SECRET/VAPID_* anlegen
+npx supabase functions serve --env-file .local/functions.env   # zweites Terminal: Edge Functions
 npm run config:local        # schreibt app/js/config.js für die lokale Instanz
 npm run serve               # http://localhost:5173
-npm test                    # Unit-Tests (Datum, Punkte, Timer, Planung)
-npm run test:server         # Integrationstests gegen die lokale Instanz (Prüffälle 1–15)
+npm test                    # Unit-Tests (Datum, Punkte, Timer, Planung, Push-Verschlüsselung)
+npm run test:server         # Integrationstests gegen die lokale Instanz (Prüffälle 1–15, Push inkl. Ende-zu-Ende)
 node tools/demo-seed.mjs    # Testfamilie; Zugänge in .local/demo-accounts.json (nicht eingecheckt)
 ```
 
@@ -80,9 +97,8 @@ Bei App-Änderungen `VERSION` in `app/sw.js` erhöhen und neue Dateien in `ASSET
 Datenbankänderungen als **neue** Datei in `supabase/migrations/` anlegen und mit `npx supabase db push` ausrollen.
 
 ## Grenzen dieser Version (bewusst)
-- **Erinnerungen** erscheinen beim Öffnen der App (Lernbeginn, Aufgaben des Tages, Tag vor der Prüfung).
-  Keine Push-Nachrichten: Web-Push auf iOS geht nur bei installierter App ab iOS 16.4 und bräuchte einen
-  Push-Server mit Zeitplan. Es wird keine Benachrichtigungsberechtigung angefragt.
+- **Erinnerungen** erscheinen beim Öffnen der App und – wenn eingeschaltet – als Push-Nachricht. Die
+  Benachrichtigungsberechtigung wird erst beim Tippen auf „Einschalten“ angefragt.
 - **Pausenvorschlag** nach 20 min nur bei geöffneter App; der Timer selbst läuft auch bei gesperrtem Display
   korrekt weiter, weil er aus Zeitpunkten rechnet.
 - **Offline:** laufende Einheit, Start/Pause/Stopp und Foto-Entwürfe bleiben auf dem Gerät und werden beim

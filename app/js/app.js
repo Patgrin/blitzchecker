@@ -6,8 +6,10 @@ import { initSession, flush } from './session.js';
 import { state, loadBase, installHelp } from './views/common.js';
 import * as child from './views/child.js';
 import * as parent from './views/parent.js';
+import { syncPush, detachPush } from './push.js';
+import { maybeStartTour } from './tour.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 const root = document.getElementById('app');
 let cleanup = null;
 
@@ -35,6 +37,8 @@ async function boot() {
   initSession(uid);
   if (state.me.role === 'child') flush();
   showApp();
+  syncPush();
+  maybeStartTour();
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +165,7 @@ function showApp() {
 
 // ---------------------------------------------------------------------------
 async function logout() {
+  await detachPush();
   try { await sb.auth.signOut(); } catch { /* offline */ }
   // sensible lokale Daten des bisherigen Kontos entfernen
   try { await clearAll(); } catch { /* */ }
@@ -174,6 +179,7 @@ async function logout() {
 function registerSW() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'navigate' && e.data.hash) go(e.data.hash); });
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;

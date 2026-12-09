@@ -5,4 +5,5 @@ export default {
   supabaseUrl: 'https://DEIN-PROJEKT.supabase.co',
   supabaseKey: 'sb_publishable_...',
   childEmailDomain: 'kinder.lernheld.invalid',
+  vapidPublicKey: '', // öffentlicher VAPID-Schlüssel für Push (npm run push:keys); leer = Push aus
 };

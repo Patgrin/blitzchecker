@@ -1,10 +1,10 @@
 // Service Worker: App-Dateien offline verfügbar, Updates „Netzwerk zuerst“.
 // Daten (Supabase) werden nie zwischengespeichert. Laufende Lerneinheiten liegen in IndexedDB und
 // überstehen daher jedes Update. Bei Änderungen VERSION erhöhen (räumt alte Caches auf).
-const VERSION = 'lernheld-1.0.3';
+const VERSION = 'lernheld-1.1.0';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './js/app.js', './js/api.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
+  './js/app.js', './js/api.js', './js/push.js', './js/tour.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
   './js/lib/dates.js', './js/lib/points.js', './js/lib/timer.js', './js/lib/plan.js',
   './js/views/common.js', './js/views/child.js', './js/views/parent.js', './js/views/proofs.js',
   './js/vendor/supabase.js',
@@ -32,3 +32,32 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
 });
+
+// --- Push-Benachrichtigungen ------------------------------------------------
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Lernheld', {
+    body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag,
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', lang: 'de', data: { url: m.url || '#/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const hash = String(e.notification.data?.url || '#/');
+  const target = new URL(self.registration.scope).href.split('#')[0] + (hash.startsWith('#') ? hash : '#/');
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+    for (const c of list) {
+      if (c.url.startsWith(self.registration.scope)) {
+        await c.focus();
+        c.postMessage({ type: 'navigate', hash });
+        return;
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
+});
+
+// Browser hat das Abo erneuert (selten): neue Anmeldung beim nächsten App-Start über syncPush().
+self.addEventListener('pushsubscriptionchange', () => {});

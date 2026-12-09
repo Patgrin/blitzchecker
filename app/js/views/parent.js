@@ -6,6 +6,8 @@ import { duration, euro, fmtPoints, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, time
 import { examLabel, leadOf } from '../lib/plan.js';
 import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, photoStrip, sessionSummary, achievementTitle, memberName, children, loadBase, ruleExplanation, installHelp, downloadCsv } from './common.js';
 import { calendarView, examPage } from './child.js';
+import { pushCard } from '../push.js';
+import { startTour } from '../tour.js';
 
 const fam = () => state.family;
 
@@ -491,8 +493,10 @@ export async function parentAdmin(view, { onLogout }) {
       }, 'btn primary')),
     h('section', { class: 'card' }, h('h2', null, 'Erinnerungen'),
       h('p', null, 'Hinweise zum Lernbeginn, zu den Lernaufgaben des Tages und am Tag vor der Prüfung erscheinen beim Öffnen der App auf der Startseite des Kindes.'),
-      h('p', { class: 'muted small' }, 'Push-Benachrichtigungen bei geschlossener App sind in dieser Version nicht eingebaut: Auf iPhone/iPad funktionieren Web-Push-Nachrichten nur bei installierter App (ab iOS 16.4) und benötigen zusätzlich einen Push-Server mit Zeitplan. Kalender und Lernplanung funktionieren ohne jede Benachrichtigungsberechtigung.')),
+      h('p', { class: 'muted small' }, 'Zusätzlich kann das Kind in seinem Konto (💰 Konto → 🔔 Mitteilungen) Push-Erinnerungen zu einer Wunschuhrzeit einschalten – auf iPhone/iPad nur in der installierten App.')),
     h('section', { class: 'card' }, h('h2', null, 'Regeln für das Kind'), ruleExplanation(rule)),
+    pushCard(),
+    h('button', { class: 'btn ghost', onclick: () => startTour('parent', { force: true }) }, '🧭 Anleitung für Eltern ansehen'),
     installHelp(),
     h('button', { class: 'btn danger', onclick: onLogout }, 'Abmelden'),
   );
