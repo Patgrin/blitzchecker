@@ -48,7 +48,7 @@ Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingerei
    npx supabase link --project-ref <PROJECT-REF>
    npx supabase db push                       # Tabellen, Regeln, Funktionen, Bucket
    npx supabase functions deploy family-admin --no-verify-jwt
-   npx supabase secrets set ALLOWED_ORIGINS=https://<benutzer>.github.io
+   npx supabase secrets set ALLOWED_ORIGINS=https://blitzchecker.grinity.eu,https://<benutzer>.github.io
    ```
    (`--no-verify-jwt`: die Funktion prüft die Sitzung selbst; `SUPABASE_URL` und der Service-Schlüssel
    stehen Edge Functions automatisch zur Verfügung und gehören nie in den Quellcode.)
@@ -61,6 +61,9 @@ Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingerei
    (Publishable/anon key – für Browser bestimmt, kein Geheimnis).
 3. **Settings → Pages → Source: GitHub Actions**. Jeder Push auf `main` veröffentlicht die App unter
    `https://<benutzer>.github.io/lernheld/`.
+4. **Eigene Adresse** `https://blitzchecker.grinity.eu`: beim DNS-Anbieter von grinity.eu einen CNAME-Eintrag
+   `blitzchecker` → `<benutzer>.github.io` anlegen, dann **Settings → Pages → Custom domain**
+   `blitzchecker.grinity.eu` eintragen und „Enforce HTTPS“ aktivieren. Die github.io-Adresse leitet dann weiter.
 
 ### 3. Push-Benachrichtigungen (optional)
 1. `npm run push:keys` erzeugt einmalig VAPID-Schlüssel und ein Geheimnis in `.local/push.json`
