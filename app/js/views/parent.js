@@ -85,6 +85,13 @@ function sessionReviewCard(s, photos, reload) {
       action('✅ Freigeben …', () => approveSessionDialog(s, reload), 'btn primary')));
 }
 
+// Pflicht-Begründung: der Server verlangt mind. 3 Zeichen. Vorab prüfen, damit der Dialog offen bleibt.
+function reasonMissing(el) {
+  if (el.value.trim().length >= 3) return false;
+  toast('Bitte einen Grund angeben (mind. 3 Zeichen).', 'error'); el.focus();
+  return true;
+}
+
 async function approveSessionDialog(s, reload) {
   const ov = await call('child_overview', { p_child: s.child_id });
   const needAck = s.flags.some((f) => ['long', 'offline', 'conflict'].includes(f));
@@ -162,12 +169,12 @@ function achievementReviewCard(a, photos, reload) {
           const reason = h('textarea', { rows: 2, placeholder: 'Begründung' });
           const ack = h('input', { type: 'checkbox' });
           return h('div', null, h('h3', null, 'Leistung freigeben'),
-            a.ungraded ? h('div', null, h('p', null, 'Unbenotet: individuelle Belohnung festlegen (0 ist möglich).'), field('Punkte', pts), field('Begründung', reason))
+            a.ungraded ? h('div', null, h('p', null, 'Unbenotet: individuelle Belohnung festlegen (0 ist möglich).'), field('Punkte', pts), field('Begründung (Pflicht)', reason))
               : h('p', null, `${achievementTitle(a)}, Note ${a.grade}: `, pointsLine(a.proposed_points ?? 0),
                 h('br'), h('small', { class: 'muted' }, 'Gilt die aktuelle Regel mehr, wird der höhere Wert gutgeschrieben.')),
             approvedDup ? h('label', { class: 'check warn' }, ack, ' Eine gleiche Leistung wurde bereits freigegeben. Ich habe geprüft, dass es sich um eine andere handelt.') : null,
             h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-              h('button', { class: 'btn primary', onclick: () => close({ points: +pts.value, reason: reason.value, ack: ack.checked }) }, 'Freigeben')));
+              h('button', { class: 'btn primary', onclick: () => { if (a.ungraded && reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim(), ack: ack.checked }); } }, 'Freigeben')));
         });
         if (!r) return;
         const res = await call('approve_achievement', { p_id: a.id, p_points: a.ungraded ? r.points : null, p_reason: a.ungraded ? r.reason : null, p_ack_duplicate: r.ack });
@@ -220,9 +227,9 @@ export async function parentLedger(view) {
     const r = await modal((close) => {
       const pts = h('input', { type: 'number', min: 1, step: 1, value: 100 });
       const reason = h('textarea', { rows: 2, placeholder: 'z. B. Großer Fortschritt beim Lesen' });
-      return h('div', null, h('h3', null, '🎁 Bonus vergeben'), field('Punkte', pts, '100 Punkte = 1 €'), field('Begründung', reason),
+      return h('div', null, h('h3', null, '🎁 Bonus vergeben'), field('Punkte', pts, '100 Punkte = 1 €'), field('Begründung (Pflicht)', reason),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ points: +pts.value, reason: reason.value }) }, 'Gutschreiben')));
+          h('button', { class: 'btn primary', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gutschreiben')));
     });
     if (!r) return;
     await call('grant_bonus', { p_id: crypto.randomUUID(), p_child: child, p_points: r.points, p_reason: r.reason }).then(() => toast('Bonus gutgeschrieben', 'ok')).catch(showError);
@@ -238,9 +245,9 @@ export async function parentLedger(view) {
       const exam = select([['', '– kein Termin –'], ...plan.map((e) => [e.id, `${examLabel(e, subjectById(e.subject_id))} ${fmtDate(e.exam_date, { year: false })}`])], '');
       const reason = h('textarea', { rows: 2, placeholder: 'z. B. Timer vergessen, gemeinsam gelernt' });
       return h('div', null, h('h3', null, 'Lerneinheit nachtragen'), h('p', { class: 'muted small' }, 'Wird als „manuell nachgetragen“ gekennzeichnet und sofort bestätigt.'),
-        field('Fach', subj), field('Thema', goal), field('Lerntag', date), field('Aktive Minuten', min), field('Termin', exam), field('Grund', reason),
+        field('Fach', subj), field('Thema', goal), field('Lerntag', date), field('Aktive Minuten', min), field('Termin', exam), field('Grund (Pflicht)', reason),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ subj: subj.value, goal: goal.value, date: date.value, sec: Math.round(+min.value * 60), exam: exam.value || null, reason: reason.value }) }, 'Nachtragen')));
+          h('button', { class: 'btn primary', onclick: () => { if (reasonMissing(reason)) return; close({ subj: subj.value, goal: goal.value, date: date.value, sec: Math.round(+min.value * 60), exam: exam.value || null, reason: reason.value.trim() }); } }, 'Nachtragen')));
     });
     if (!r) return;
     await call('parent_add_session', { p_id: crypto.randomUUID(), p_child: child, p_subject: r.subj, p_goal: r.goal || 'Nachgetragen', p_learn_date: r.date, p_seconds: r.sec, p_reason: r.reason, p_exam: r.exam })
@@ -279,9 +286,9 @@ export async function parentLedger(view) {
             const reason = h('textarea', { rows: 2, placeholder: 'z. B. Versehentlich doppelt gebucht' });
             return h('div', null, h('h3', null, `Gegenbuchung zu #${l.id}`), h('p', { class: 'muted small' }, 'Für versehentliche Buchungen. Die ursprüngliche Buchung bleibt sichtbar. Keine Strafabzüge.'),
               l.kind === 'payout' ? h('p', null, 'Die irrtümlich gebuchte Auszahlung wird vollständig zurückgegeben.') : field('Punkte zurücknehmen', pts),
-              field('Begründung', reason),
+              field('Begründung (Pflicht)', reason),
               h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-                h('button', { class: 'btn danger', onclick: () => close({ points: +pts.value, reason: reason.value }) }, 'Gegenbuchen')));
+                h('button', { class: 'btn danger', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gegenbuchen')));
           });
           if (!r) return;
           await call('reverse_ledger', { p_id: crypto.randomUUID(), p_entry: l.id, p_points: l.kind === 'payout' ? null : r.points, p_reason: r.reason }).catch(showError);
