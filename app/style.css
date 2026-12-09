@@ -255,13 +255,14 @@ input[type=color] { padding: .2rem; height: 46px; }
 .buddy.bd-proud .bd-body { animation: bd-bob 2.2s ease-in-out infinite; }
 .buddy.bd-sleepy .bd-body { animation: bd-breathe 4s ease-in-out infinite; }
 .buddy .bd-eye { transform-box: fill-box; transform-origin: center; animation: bd-blink 5s infinite; }
-.buddy .bd-tuft { transform-box: fill-box; transform-origin: bottom center; animation: bd-flicker 1.6s ease-in-out infinite; }
+.buddy .bd-tail { transform-origin: 46px 99px; animation: bd-wag 2.6s ease-in-out infinite; }
+.buddy.bd-cheer .bd-tail { animation-duration: .9s; }
 .buddy.bd-happy .bd-arms { transform-box: fill-box; transform-origin: 60px 78px; }
 @keyframes bd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes bd-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, .94); } 45% { transform: translateY(-14px) scale(.97, 1.03); } 70% { transform: translateY(0) scale(1.04, .96); } }
 @keyframes bd-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, .97); } }
 @keyframes bd-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes bd-flicker { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(5deg) scale(1.08); } }
+@keyframes bd-wag { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
 .buddy-says { display: flex; align-items: flex-end; gap: .4rem; }
 .bubble { position: relative; background: #fff; color: var(--ink); border-radius: 16px; padding: .55rem .8rem; box-shadow: var(--shadow); font-size: .95rem; flex: 1; margin-bottom: 1.2rem; }
 .bubble::before { content: ''; position: absolute; left: -8px; bottom: 14px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }

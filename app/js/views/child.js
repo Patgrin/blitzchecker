@@ -12,7 +12,7 @@ import { proofEditor } from './proofs.js';
 import { uploadAll, localPhotos } from '../photos.js';
 import { pushCard } from '../push.js';
 import { startTour } from '../tour.js';
-import { buddySvg, buddySays, buddyName, celebrate, BUDDY_COLORS } from '../buddy.js';
+import { buddySvg, buddySays, buddyName, celebrate, BUDDY_COLORS, DEFAULT_COLOR } from '../buddy.js';
 
 const me = () => state.me.user_id;
 const fam = () => state.family;
@@ -695,7 +695,7 @@ export async function childWallet(view) {
 // Mein Buddy: Name, Farbe, Ausrüstung
 // ---------------------------------------------------------------------------
 function buddyCard(ov, reload) {
-  const b = { color: 'violet', acc: 'none', ...(ov.buddy ?? {}) };
+  const b = { color: DEFAULT_COLOR, acc: 'none', ...(ov.buddy ?? {}) };
   const items = ov.buddy_items ?? [];
   const preview = h('div');
   const showPreview = (mood = 'happy') => preview.replaceChildren(buddySvg({ color: b.color, acc: b.acc, mood, size: 120 }));
