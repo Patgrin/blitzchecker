@@ -45,7 +45,7 @@ const PARENT = [
   { icon: '📒', title: 'Buchungen',
     text: 'Unter 📒 Buchungen: Bonus vergeben, vergessene Lernzeit nachtragen, versehentliche Buchungen gegenbuchen, Export als CSV.' },
   { icon: '🔔', title: 'Mitteilungen',
-    text: 'Unter ⚙️ Mehr → 🔔 Mitteilungen einschalten: Sie werden benachrichtigt, sobald etwas zur Prüfung wartet. Auf iPhone/iPad muss Lernheld dafür als App auf dem Home-Bildschirm installiert sein.' },
+    text: 'Unter ⚙️ Mehr → 🔔 Mitteilungen einschalten: Sie werden benachrichtigt, sobald etwas zur Prüfung wartet. Auf iPhone/iPad muss Lernling dafür als App auf dem Home-Bildschirm installiert sein.' },
 ];
 
 export function startTour(role, { force = false } = {}) {

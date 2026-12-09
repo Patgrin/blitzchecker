@@ -1,6 +1,6 @@
 {
-  "name": "Lernheld",
-  "short_name": "Lernheld",
+  "name": "Lernling",
+  "short_name": "Lernling",
   "description": "Lernzeit, Nachweise und Leistungen sichtbar machen und belohnen",
   "lang": "de-AT",
   "start_url": "./",

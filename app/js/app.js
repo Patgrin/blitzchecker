@@ -1,4 +1,4 @@
-// Lernheld – Einstieg: Anmeldung, Rollen, Navigation.
+// Lernling – Einstieg: Anmeldung, Rollen, Navigation.
 import { sb, call, childEmail, clearUrlCache, syncServerTime } from './api.js';
 import { h, route, fallback, clearRoutes, dispatch, go, toast, showError, field, action, confirmDialog, currentPath } from './ui.js';
 import { kvGet, kvSet, clearAll } from './store.js';
@@ -8,6 +8,7 @@ import * as child from './views/child.js';
 import * as parent from './views/parent.js';
 import { syncPush, detachPush } from './push.js';
 import { maybeStartTour } from './tour.js';
+import { BRAND } from './brand.js';
 
 export const APP_VERSION = '1.1.0';
 const root = document.getElementById('app');
@@ -83,7 +84,7 @@ function showLogin() {
           location.reload();
         }, 'btn primary big', { type: 'submit' }));
     }
-    box.replaceChildren(h('div', { class: 'logo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('h1', null, 'Lernheld')), tabs, form);
+    box.replaceChildren(h('div', { class: 'logo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('h1', null, BRAND.app)), tabs, form);
   };
   render();
   root.replaceChildren(h('main', { class: 'center-page' }, box, installHelp()));
@@ -116,7 +117,7 @@ function showApp() {
   const updNet = () => { net.textContent = navigator.onLine ? '' : 'offline'; net.classList.toggle('off', !navigator.onLine); };
   window.addEventListener('online', updNet); window.addEventListener('offline', updNet); updNet();
   const header = h('header', { class: 'topbar' },
-    h('a', { class: 'brand', href: '#/' }, h('img', { src: 'icons/icon-192.png', alt: '' }), 'Lernheld'),
+    h('a', { class: 'brand', href: '#/' }, h('img', { src: 'icons/icon-192.png', alt: '' }), BRAND.app),
     net,
     h('span', { class: 'who' }, state.me.display_name),
     h('button', { class: 'mini', title: 'Abmelden', onclick: async () => { if (await confirmDialog('Abmelden? Lokale Daten dieses Kontos werden vom Gerät entfernt.', { ok: 'Abmelden' })) logout(); } }, '⎋'));

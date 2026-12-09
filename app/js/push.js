@@ -44,10 +44,10 @@ async function sendToServer(sub) {
 /** Muss direkt aus einem Tippen/Klicken heraus aufgerufen werden (sonst verweigert iOS die Abfrage). */
 export async function enablePush() {
   const av = pushAvailability();
-  if (av === 'ios-install') throw new Error('Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: Safari → Teilen → „Zum Home-Bildschirm“, dann Lernheld über das neue Symbol öffnen.');
+  if (av === 'ios-install') throw new Error('Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: Safari → Teilen → „Zum Home-Bildschirm“, dann Lernling über das neue Symbol öffnen.');
   if (av !== 'ok') throw new Error('Dieser Browser unterstützt keine Mitteilungen.');
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Mitteilungen wurden nicht erlaubt. Du kannst sie in den Geräte-Einstellungen für Lernheld wieder erlauben.');
+  if (perm !== 'granted') throw new Error('Mitteilungen wurden nicht erlaubt. Du kannst sie in den Geräte-Einstellungen für Lernling wieder erlauben.');
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   // Abo mit anderem Server-Schlüssel (z. B. nach Schlüsselwechsel) ersetzen
@@ -104,9 +104,9 @@ export function pushCard() {
     for (const el of [events, rem, hour]) el.addEventListener('change', savePrefs);
     box.replaceChildren(
       h('h2', null, '🔔 Mitteilungen'),
-      av === 'ios-install' ? h('p', { class: 'info' }, 'Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: in Safari auf Teilen → „Zum Home-Bildschirm“ tippen und Lernheld dann über das neue Symbol öffnen.')
+      av === 'ios-install' ? h('p', { class: 'info' }, 'Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: in Safari auf Teilen → „Zum Home-Bildschirm“ tippen und Lernling dann über das neue Symbol öffnen.')
         : av === 'unsupported' ? h('p', { class: 'muted' }, 'Dieser Browser unterstützt keine Mitteilungen.')
-          : Notification.permission === 'denied' ? h('p', { class: 'warn' }, 'Mitteilungen sind für Lernheld blockiert. Erlaube sie in den Einstellungen des Geräts (bzw. des Browsers) und tippe dann auf „Einschalten“.')
+          : Notification.permission === 'denied' ? h('p', { class: 'warn' }, 'Mitteilungen sind für Lernling blockiert. Erlaube sie in den Einstellungen des Geräts (bzw. des Browsers) und tippe dann auf „Einschalten“.')
             : h('p', { class: 'muted small' }, on ? 'Dieses Gerät bekommt Mitteilungen.' : (isChild ? 'Erfahre sofort, wenn deine Lernzeit freigegeben wurde, und lass dich ans Lernen erinnern.' : 'Erfahre sofort, wenn etwas zur Freigabe wartet oder eine Auszahlung gewünscht wird.')),
       av === 'ok' ? h('div', { class: 'row wrap' },
         on ? action('Auf diesem Gerät ausschalten', async () => { await disablePush(); toast('Mitteilungen ausgeschaltet'); render(); }, 'btn ghost')

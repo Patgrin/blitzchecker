@@ -1,4 +1,4 @@
-# Lernheld – Lern- und Belohnungs-PWA
+# Lernling – Lern- und Belohnungs-PWA
 
 Installierbare Web-App (iPhone/iPad, Android, PC) ohne App Store. Das Kind erfasst Lernzeit mit Timer,
 dokumentiert sie mit Fotos und reicht Schulleistungen ein; die Eltern prüfen, geben Punkte frei und
