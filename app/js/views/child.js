@@ -65,7 +65,7 @@ export async function childHome(view) {
             h('div', { class: 'bar' }, h('i', { style: { width: `${(lv.progress / lv.of) * 100}%` } })),
             h('small', null, `${fmtPoints(lv.of - lv.progress)} Punkte bis Level ${lv.level + 1}`))),
         h('a', { class: 'wallet', href: '#/konto' },
-          h('div', { class: 'big' }, fmtPoints(ov.available)), h('div', null, 'Punkte verfügbar'), h('div', { class: 'euro' }, euro(ov.available)))),
+          h('div', { class: 'big' }, fmtPoints(ov.available)), h('div', null, 'Punkte verfügbar'))),
       h('div', { class: 'hero-sub' },
         ov.reserved ? h('span', null, `🔒 ${fmtPoints(ov.reserved)} für Wünsche/Auszahlung reserviert`) : null,
         ov.pending_seconds || ov.pending_grade_points ? h('span', null, `⏳ vorgemerkt: ${[ov.pending_seconds ? `${duration(ov.pending_seconds)} Lernzeit` : '', ov.pending_grade_points ? `${fmtPoints(ov.pending_grade_points)} Notenpunkte` : ''].filter(Boolean).join(' + ')} (wartet auf Freigabe)`) : null,
@@ -86,7 +86,7 @@ export async function childHome(view) {
     h('section', { class: 'card' }, h('h2', null, '📅 Was steht an?'),
       preps.length ? preps.map((p) => prepCard(p, plan, today)) : h('p', { class: 'muted' }, 'Gerade läuft keine Prüfungsvorbereitung. Freies Lernen geht natürlich immer!'),
       h('a', { class: 'link', href: '#/termine' }, 'Alle Termine ansehen →')),
-    ov.goal ? goalCard(ov) : h('a', { class: 'card ghost-card', href: '#/konto' }, '🎯 Lege ein Sparziel fest – z. B. „30 Euro für mein Wunschspiel“'),
+    ov.goal ? goalCard(ov) : h('a', { class: 'card ghost-card', href: '#/konto' }, '🎯 Lege ein Sparziel fest – z. B. „2.000 Punkte für den Kinobesuch“'),
   );
   celebrateNews(ov);
   return cleanupTimer;
@@ -167,9 +167,9 @@ function goalCard(ov) {
   const target = ov.goal.target_cents;
   const pct = Math.min(100, (ov.balance / target) * 100);
   return h('a', { class: 'card goal', href: '#/konto' },
-    h('div', { class: 'row between' }, h('b', null, `🎯 ${ov.goal.name}`), h('span', null, `${euro(ov.balance)} von ${euro(target)}`)),
+    h('div', { class: 'row between' }, h('b', null, `🎯 ${ov.goal.name}`), h('span', null, `${fmtPoints(ov.balance)} von ${fmtPoints(target)} Punkten`)),
     h('div', { class: 'bar big' }, h('i', { style: { width: `${pct}%` } })),
-    h('small', { class: 'muted' }, ov.balance >= target ? 'Geschafft! Du kannst eine Auszahlung anfragen.' : `Noch ${euro(target - ov.balance)}`));
+    h('small', { class: 'muted' }, ov.balance >= target ? 'Geschafft! 🎉 Du hast genug Punkte gesammelt.' : `Noch ${fmtPoints(target - ov.balance)} Punkte`));
 }
 
 // ---------------------------------------------------------------------------
@@ -631,21 +631,22 @@ export async function childWallet(view) {
   const lv = levelOf(ov.lifetime_points, ov.level_points);
   const amounts = [];
   for (let p = ov.payout_min; p <= ov.available; p += ov.payout_step) amounts.push(p);
-  const amountSel = select(amounts.map((p) => [String(p), `${fmtPoints(p)} Punkte = ${euro(p)}`]), String(amounts[0] ?? ''));
+  const amountSel = select(amounts.map((p) => [String(p), `${fmtPoints(p)} Punkte`]), String(amounts[0] ?? ''));
+  const payoutOn = fam().payout_enabled !== false;
 
   const editGoal = async () => {
     const r = await modal((close) => {
       const name = h('input', { value: ov.goal?.name ?? '', maxlength: 60, placeholder: 'z. B. Wunschspiel' });
-      const eur = h('input', { type: 'number', min: 1, step: 1, value: ov.goal ? ov.goal.target_cents / 100 : 30 });
-      return h('div', null, h('h3', null, '🎯 Sparziel'), field('Wofür sparst du?', name), field('Betrag in Euro', eur),
+      const eur = h('input', { type: 'number', min: 100, step: 50, value: ov.goal ? ov.goal.target_cents : 1000 });
+      return h('div', null, h('h3', null, '🎯 Sparziel'), field('Wofür sparst du?', name), field('Wie viele Punkte?', eur, 'Tipp: Schau im 🎁 Shop, was dein Wunsch kostet.'),
         h('p', { class: 'muted small' }, 'Ein Sparziel reserviert keine Punkte – es zeigt nur deinen Fortschritt.'),
         h('div', { class: 'row end' }, ov.goal ? h('button', { class: 'btn ghost', onclick: () => close({ clear: true }) }, 'Entfernen') : null,
-          h('button', { class: 'btn primary', onclick: () => close({ name: name.value.trim(), cents: Math.round(+eur.value * 100) }) }, 'Speichern')));
+          h('button', { class: 'btn primary', onclick: () => close({ name: name.value.trim(), cents: Math.round(+eur.value) }) }, 'Speichern')));
     });
     if (!r) return;
     try {
       if (r.clear) await call('set_savings_goal', { p_name: null, p_target_cents: null });
-      else { if (!r.name || !(r.cents >= 100)) throw new Error('Bitte Name und Betrag (mind. 1 €) angeben.'); await call('set_savings_goal', { p_name: r.name, p_target_cents: r.cents }); }
+      else { if (!r.name || !(r.cents >= 100)) throw new Error('Bitte Name und Punkte (mind. 100) angeben.'); await call('set_savings_goal', { p_name: r.name, p_target_cents: r.cents }); }
       childWallet(view);
     } catch (e) { showError(e); }
   };
@@ -654,24 +655,24 @@ export async function childWallet(view) {
     h('h1', null, 'Mein Konto'),
     h('section', { class: 'card balance' },
       h('div', { class: 'stats' },
-        h('div', null, h('small', null, 'Verfügbar'), h('b', { class: 'big' }, fmtPoints(ov.available)), h('small', null, euro(ov.available))),
-        h('div', null, h('small', null, 'Reserviert'), h('b', null, fmtPoints(ov.reserved)), h('small', null, euro(ov.reserved))),
+        h('div', null, h('small', null, 'Verfügbar'), h('b', { class: 'big' }, fmtPoints(ov.available)), h('small', null, 'Punkte')),
+        h('div', null, h('small', null, 'Reserviert'), h('b', null, fmtPoints(ov.reserved)), h('small', null, 'für Wünsche')),
         h('div', null, h('small', null, 'Wartet auf Freigabe'), h('b', null, duration(ov.pending_seconds)), h('small', null, ov.pending_grade_points ? `+ ${fmtPoints(ov.pending_grade_points)} Notenpunkte` : 'Lernzeit'))),
       h('p', { class: 'muted small' }, `Restzeit bis zum nächsten Punkteblock: ${duration(ov.seconds_to_next_block)} (${duration(ov.bank_seconds)} schon gesammelt).`)),
     buddyCard(ov, () => childWallet(view)),
     ov.goal ? goalCard(ov) : null,
     h('button', { class: 'btn ghost', onclick: editGoal }, ov.goal ? 'Sparziel ändern' : '🎯 Sparziel festlegen'),
-    h('section', { class: 'card' }, h('h2', null, '💶 Auszahlung'),
-      amounts.length ? h('div', null, field('Betrag', amountSel),
-        action('Auszahlung anfragen', async () => {
+    !payoutOn && !requests.some((r) => r.status === 'requested') ? null : h('section', { class: 'card' }, h('h2', null, '💶 Taschengeld'),
+      !payoutOn ? null : amounts.length ? h('div', null, field('Wie viele Punkte?', amountSel),
+        action('Als Taschengeld anfragen', async () => {
           const p = +amountSel.value;
-          if (!(await confirmDialog(`${fmtPoints(p)} Punkte (${euro(p)}) zur Auszahlung anfragen? Die Punkte werden reserviert, bis deine Eltern ausgezahlt haben.`, { ok: 'Anfragen' }))) return;
+          if (!(await confirmDialog(`${fmtPoints(p)} Punkte als Taschengeld anfragen? Die Punkte werden reserviert, bis deine Eltern ausgezahlt haben.`, { ok: 'Anfragen' }))) return;
           await call('payout_request', { p_id: crypto.randomUUID(), p_points: p });
           toast('Angefragt!', 'ok'); childWallet(view);
         }, 'btn primary'))
-        : h('p', { class: 'muted' }, `Auszahlungen sind ab ${fmtPoints(ov.payout_min)} verfügbaren Punkten (${euro(ov.payout_min)}) in ${fmtPoints(ov.payout_step)}er-Schritten möglich. Restpunkte bleiben erhalten und verfallen nicht.`),
+        : h('p', { class: 'muted' }, `Taschengeld kannst du ab ${fmtPoints(ov.payout_min)} verfügbaren Punkten in ${fmtPoints(ov.payout_step)}er-Schritten anfragen. Restpunkte bleiben erhalten und verfallen nicht.`),
       requests.length ? h('div', { class: 'list' }, requests.map((r) => h('div', { class: 'item' },
-        h('div', { class: 'grow' }, h('b', null, euro(r.points)), h('div', { class: 'muted' }, fmtDateTime(r.requested_at), r.note ? ` · ${r.note}` : '')),
+        h('div', { class: 'grow' }, h('b', null, `${fmtPoints(r.points)} Punkte`), h('div', { class: 'muted' }, fmtDateTime(r.requested_at), r.note ? ` · ${r.note}` : '')),
         statusBadge(r.status),
         r.status === 'requested' ? action('Zurückziehen', async () => { await call('payout_withdraw', { p_id: r.id }); childWallet(view); }, 'btn ghost small') : null))) : null),
     h('section', { class: 'card' }, h('h2', null, `🏅 Level ${lv.level} & Abzeichen`),

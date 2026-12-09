@@ -35,7 +35,7 @@ export function flagBadges(flags = []) {
 }
 
 export function pointsLine(points) {
-  return h('span', { class: 'pts' }, h('b', null, fmtPoints(points)), ' Punkte', h('small', null, ` = ${euro(points)}`));
+  return h('span', { class: 'pts' }, h('b', null, fmtPoints(points)), ' Punkte');
 }
 
 /** Fotoleiste mit signierten URLs, Antippen vergrößert */
@@ -84,7 +84,7 @@ export function ruleExplanation(rule) {
     h('p', null, h('b', null, `${rule.time_points_per_block} Punkte je ${min} Minuten`), ' bestätigter Lernzeit. Pausen zählen nicht. ',
       'Kurze Einheiten werden zusammengezählt – keine Minute geht verloren, auch nicht über Nacht oder am Wochenende. ',
       h('b', null, 'Es gibt keine Obergrenze.')),
-    h('p', null, '1.000 Punkte = 10 €. Ein Punkt ist ein Cent. Ab 1.000 Punkten kannst du eine Auszahlung anfragen.'),
+    h('p', null, 'Deine Punkte löst du im 🎁 Shop gegen Belohnungen ein', state.family?.payout_enabled ? ` oder fragst sie als Taschengeld an (ab ${fmtPoints(state.family.payout_min)} Punkten)` : '', '. Punkte verfallen nie.'),
     h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, h('th', null, 'Note'), h('th', null, '1'), h('th', null, '2'), h('th', null, '3'))),
       h('tbody', null, ['schularbeit', 'test', 'portfolio', 'referat'].map(row))),

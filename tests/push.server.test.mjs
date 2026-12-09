@@ -47,13 +47,13 @@ test('Push: Ereignisse erzeugen Nachrichten an die richtigen Empfänger – nie 
   await rpc(f.child, 'payout_request', { p_id: pr, p_points: 1000 });
   await rpc(f.parent, 'payout_decide', { p_id: pr, p_action: 'paid', p_note: null });
   c = await outbox(f.childId);
-  assert.deepEqual(c.slice(1).map((m) => m.title), ['💬 Rückfrage zu deiner Lerneinheit', '🎁 Bonus: +1.000 Punkte', '💶 Auszahlung erledigt']);
+  assert.deepEqual(c.slice(1).map((m) => m.title), ['💬 Rückfrage zu deiner Lerneinheit', '🎁 Bonus: +1.000 Punkte', '💶 Taschengeld ausgezahlt']);
   assert.equal(c[1].body, 'Welche Seite?');
   assert.equal(c[1].url, `#/einheit/${s2}`);
-  assert.equal(c[3].body, '10,00 € wurden dir ausgezahlt.');
+  assert.equal(c[3].body, '1.000 Punkte wurden dir als Taschengeld ausgezahlt.');
   p = await outbox(parentId);
-  assert.equal(p.at(-1).title, '💶 Auszahlungswunsch');
-  assert.equal(p.at(-1).body, 'Max möchte 10,00 € ausgezahlt bekommen.');
+  assert.equal(p.at(-1).title, '💶 Taschengeld-Wunsch');
+  assert.equal(p.at(-1).body, 'Max möchte 1.000 Punkte als Taschengeld (10,00 €).');
 });
 
 test('Push: Einstellungen, Abmelden, Rechte', async () => {

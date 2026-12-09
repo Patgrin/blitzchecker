@@ -110,7 +110,7 @@ async function approveSessionDialog(s, reload) {
     const secs = () => (changed ? Math.round(+min.value * 60) : measured);
     const upd = () => {
       const r = timePoints(ov.bank_seconds, secs(), ov.block_seconds, ov.points_per_block);
-      prev.textContent = `Bestätigt: ${duration(secs())}. Dadurch ${fmtPoints(r.points)} neue Punkte (${euro(r.points)}); Restzeit danach ${duration(r.rest)}.` +
+      prev.textContent = `Bestätigt: ${duration(secs())}. Dadurch ${fmtPoints(r.points)} neue Punkte; Restzeit danach ${duration(r.rest)}.` +
         (ov.legacy_bank.length ? ' (Zusätzlich wird ältere Restzeit zum früheren Satz aufgefüllt.)' : '');
       reasonField.classList.toggle('hidden', !changed);
     };
@@ -200,13 +200,13 @@ export async function parentPayouts(view) {
   const rule = state.rule;
   const ppm = rule.time_points_per_block / (rule.time_block_seconds / 60);   // Punkte je Lernminute
   const history = [
-    ...list.filter((r) => r.status !== 'requested').map((r) => ({ at: r.decided_at ?? r.requested_at, child: r.child_id, text: `💶 ${euro(r.points)}`, status: r.status, note: r.note })),
+    ...list.filter((r) => r.status !== 'requested').map((r) => ({ at: r.decided_at ?? r.requested_at, child: r.child_id, text: `💶 Taschengeld ${fmtPoints(r.points)} P. (${euro(r.points, fam().points_per_euro)})`, status: r.status, note: r.note })),
     ...wishes.filter((w) => w.status !== 'requested').map((w) => ({ at: w.decided_at ?? w.requested_at, child: w.child_id, text: `${w.emoji} ${w.title} (${fmtPoints(w.points)} P.)`, status: w.status, note: w.note })),
   ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 100);
 
   view.replaceChildren(
     h('h1', null, 'Wünsche & Auszahlungen'),
-    h('p', { class: 'muted' }, 'Ablauf: Kind wünscht sich etwas → Punkte sind reserviert → ihr gebt es ihm → hier bestätigen. Erst dann werden die Punkte abgebucht.'),
+    h('p', { class: 'muted' }, 'Ablauf: Kind wünscht sich etwas → Punkte sind reserviert → ihr gebt es ihm → hier bestätigen. Erst dann werden die Punkte abgebucht.', fam().payout_enabled === false ? ' Taschengeld ist ausgeschaltet (⚙️ Mehr → 💶 Taschengeld).' : ''),
     !open.length && !openW.length ? empty('Keine offenen Wünsche.') : null,
     openW.map((w) => h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('b', null, `${w.emoji} ${memberName(w.child_id)}: ${w.title}`), h('small', { class: 'muted' }, fmtDateTime(w.requested_at))),
@@ -220,14 +220,15 @@ export async function parentPayouts(view) {
           await call('reward_decide', { p_id: w.id, p_action: 'given', p_note: null }); toast('Eingelöst', 'ok'); reload();
         }, 'btn primary')))),
     open.map((r) => h('section', { class: 'card' },
-      h('div', { class: 'row between' }, h('b', null, `💶 ${memberName(r.child_id)}: ${euro(r.points)}`), h('small', { class: 'muted' }, fmtDateTime(r.requested_at))),
+      h('div', { class: 'row between' }, h('b', null, `💶 ${memberName(r.child_id)}: ${fmtPoints(r.points)} Punkte Taschengeld`), h('small', { class: 'muted' }, fmtDateTime(r.requested_at))),
+      h('p', { class: 'info' }, `Umgerechnet: ${euro(r.points, fam().points_per_euro)} auszahlen (${fmtPoints(fam().points_per_euro)} Punkte = 1 €)`),
       h('div', { class: 'row end wrap' },
         action('Ablehnen', async () => {
           const m = await promptDialog('Anfrage ablehnen', { label: 'Kurze Erklärung (Punkte werden wieder frei)', ok: 'Ablehnen' }); if (!m) return;
           await call('payout_decide', { p_id: r.id, p_action: 'rejected', p_note: m }); reload();
         }, 'btn ghost'),
         action('💶 Ausgezahlt', async () => {
-          if (!(await confirmDialog(`Bestätigen, dass ${euro(r.points)} an ${memberName(r.child_id)} ausgezahlt wurden? Das Guthaben wird einmalig belastet.`, { ok: 'Ausgezahlt' }))) return;
+          if (!(await confirmDialog(`Bestätigen, dass ${euro(r.points, fam().points_per_euro)} (${fmtPoints(r.points)} Punkte) an ${memberName(r.child_id)} ausgezahlt wurden? Die Punkte werden einmalig abgebucht.`, { ok: 'Ausgezahlt' }))) return;
           await call('payout_decide', { p_id: r.id, p_action: 'paid', p_note: null }); toast('Auszahlung gebucht', 'ok'); reload();
         }, 'btn primary')))),
     h('section', { class: 'card' },
@@ -243,6 +244,32 @@ export async function parentPayouts(view) {
     h('div', { class: 'list' }, history.map((x) => h('div', { class: 'item' },
       h('div', { class: 'grow' }, h('b', null, `${memberName(x.child)}: ${x.text}`), h('div', { class: 'muted small' }, fmtDateTime(x.at), x.note ? ` · ${x.note}` : '')),
       statusBadge(x.status)))));
+}
+
+/** Taschengeld ein/aus und Umrechnung Punkte → Euro (nur Eltern sehen Euro, und nur beim Auszahlen). */
+function payoutSettingsCard() {
+  const f = fam();
+  const on = h('input', { type: 'checkbox', checked: f.payout_enabled !== false });
+  const ppe = h('input', { type: 'number', min: 1, step: 1, value: f.points_per_euro ?? 100 });
+  const min = h('input', { type: 'number', min: 1, step: 1, value: f.payout_min });
+  const step = h('input', { type: 'number', min: 1, step: 1, value: f.payout_step });
+  const info = h('p', { class: 'info small' });
+  const box = h('div');
+  box.append(field('Wie viele Punkte sind 1 €?', ppe), field('Ab wie vielen Punkten?', min), field('In Schritten von (Punkte)', step), info);
+  const upd = () => {
+    box.classList.toggle('hidden', !on.checked);
+    info.textContent = `Beispiel: ${fmtPoints(+min.value)} Punkte = ${euro(+min.value, +ppe.value)}. Das Kind sieht nur Punkte.`;
+  };
+  for (const el of [on, ppe, min]) el.addEventListener('input', upd);
+  upd();
+  return h('section', { class: 'card' }, h('h2', null, '💶 Taschengeld'),
+    h('p', { class: 'muted small' }, 'Punkte können im Belohnungs-Shop eingelöst werden. Wenn ihr möchtet, kann das Kind sie zusätzlich als Taschengeld anfragen – in der App bleibt es bei Punkten, ihr rechnet erst beim Auszahlen um.'),
+    h('label', { class: 'check' }, on, ' Taschengeld-Auszahlung erlauben'),
+    box,
+    action('Speichern', async () => {
+      const who = await call('set_payout_settings', { p_enabled: on.checked, p_points_per_euro: Math.round(+ppe.value), p_min: Math.round(+min.value), p_step: Math.round(+step.value) });
+      state.family = who.family; toast('Gespeichert', 'ok');
+    }, 'btn primary'));
 }
 
 /** Belohnung anlegen/bearbeiten. Bei Bildschirmzeit rechnet der Dialog „X min Lernen = Y min Handyzeit“ in Punkte um. */
@@ -317,7 +344,7 @@ export async function parentLedger(view) {
     const r = await modal((close) => {
       const pts = h('input', { type: 'number', min: 1, step: 1, value: 100 });
       const reason = h('textarea', { rows: 2, placeholder: 'z. B. Großer Fortschritt beim Lesen' });
-      return h('div', null, h('h3', null, '🎁 Bonus vergeben'), field('Punkte', pts, '100 Punkte = 1 €'), field('Begründung (Pflicht)', reason),
+      return h('div', null, h('h3', null, '🎁 Bonus vergeben'), field('Punkte', pts, `Zum Vergleich: ${state.rule.time_points_per_block} Punkte = ${Math.round(state.rule.time_block_seconds / 60)} min Lernen`), field('Begründung (Pflicht)', reason),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
           h('button', { class: 'btn primary', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gutschreiben')));
     });
@@ -345,8 +372,8 @@ export async function parentLedger(view) {
     reload();
   };
   const exportLedger = () => downloadCsv(`lernheld-buchungen-${todayISO()}.csv`,
-    ['Nr', 'Datum', 'Art', 'Punkte', 'Euro', 'Saldo danach', 'Lernzeit (s)', 'Begründung', 'Berichtigt Nr'],
-    [...ledger].reverse().map((l) => [l.id, fmtDateTime(l.created_at), LEDGER_LABEL[l.kind], l.points, (l.points / 100).toFixed(2).replace('.', ','), l.balance_after, l.seconds ?? '', l.reason ?? '', l.reverses ?? '']));
+    ['Nr', 'Datum', 'Art', 'Punkte', 'Saldo danach', 'Lernzeit (s)', 'Begründung', 'Berichtigt Nr'],
+    [...ledger].reverse().map((l) => [l.id, fmtDateTime(l.created_at), LEDGER_LABEL[l.kind], l.points, l.balance_after, l.seconds ?? '', l.reason ?? '', l.reverses ?? '']));
   const exportSessions = async () => {
     const ss = await rows(sb.from('sessions').select('*').eq('child_id', child).neq('status', 'discarded').order('learn_date'));
     downloadCsv(`lernheld-lernverlauf-${todayISO()}.csv`,
@@ -358,8 +385,8 @@ export async function parentLedger(view) {
   view.replaceChildren(
     h('h1', null, 'Buchungen'), childPicker(reload),
     h('section', { class: 'card' }, h('div', { class: 'stats' },
-      h('div', null, h('small', null, 'Guthaben (offen)'), h('b', null, euro(ov.balance))),
-      h('div', null, h('small', null, 'davon reserviert'), h('b', null, euro(ov.reserved))),
+      h('div', null, h('small', null, 'Guthaben (Punkte)'), h('b', null, fmtPoints(ov.balance))),
+      h('div', null, h('small', null, 'davon reserviert'), h('b', null, fmtPoints(ov.reserved))),
       h('div', null, h('small', null, 'Level'), h('b', null, ov.level)),
       h('div', null, h('small', null, 'Restzeit'), h('b', null, duration(ov.bank_seconds))))),
     h('div', { class: 'row wrap' },
@@ -460,13 +487,13 @@ export async function parentOverview(view) {
       h('a', { class: 'btn ghost small', href: `#/uebersicht?y=${prev[0]}&m=${prev[1]}` }, '‹'),
       h('h2', null, `${monthName(m)} ${y}`),
       h('a', { class: 'btn ghost small', href: `#/uebersicht?y=${next[0]}&m=${next[1]}` }, '›')),
-    h('p', { class: 'muted small' }, `Zeitraum: ${fmtDate(mo.period_from)} – ${fmtDate(mo.period_to)}. „Reserviert“ und „offene Verpflichtung“ sind Stichtagswerte vom ${fmtDateTime(mo.as_of)}.`),
+    h('p', { class: 'muted small' }, `Zeitraum: ${fmtDate(mo.period_from)} – ${fmtDate(mo.period_to)}. „Reserviert“ und „offene Punkte“ sind Stichtagswerte vom ${fmtDateTime(mo.as_of)}.`),
     ...mo.children.map((c) => h('section', { class: 'card' }, h('h3', null, c.name), h('div', { class: 'stats' },
-      h('div', null, h('small', null, 'Neu verdient (Monat)'), h('b', null, fmtPoints(c.earned_points)), h('small', null, euro(c.earned_points))),
-      h('div', null, h('small', null, 'Ausgezahlt (Monat)'), h('b', null, euro(c.paid_cents))),
+      h('div', null, h('small', null, 'Neu verdient (Monat)'), h('b', null, fmtPoints(c.earned_points)), h('small', null, 'Punkte')),
+      fam().payout_enabled || c.paid_cents ? h('div', null, h('small', null, 'Taschengeld (Monat)'), h('b', null, fmtPoints(c.paid_cents)), h('small', null, `Punkte = ${euro(c.paid_cents, fam().points_per_euro)}`)) : null,
       h('div', null, h('small', null, 'Bestätigte Lernzeit (Monat)'), h('b', null, duration(c.confirmed_seconds))),
-      h('div', null, h('small', null, 'Reserviert (jetzt)'), h('b', null, euro(c.reserved_now))),
-      h('div', null, h('small', null, 'Offene Verpflichtung (jetzt)'), h('b', null, euro(c.open_obligation_now)))))),
+      h('div', null, h('small', null, 'Reserviert (jetzt)'), h('b', null, fmtPoints(c.reserved_now))),
+      h('div', null, h('small', null, 'Offene Punkte (jetzt)'), h('b', null, fmtPoints(c.open_obligation_now)), fam().payout_enabled ? h('small', null, `als Taschengeld max. ${euro(c.open_obligation_now, fam().points_per_euro)}`) : null)))),
     h('section', { class: 'card' }, h('h3', null, 'Lernzeit je Tag'),
       days.length ? h('div', { class: 'month-bars' }, days.map((d) => h('div', { class: 'mb', title: `${fmtDate(d.day)}: ${duration(d.confirmed_seconds)} bestätigt, ${duration(d.pending_seconds)} ungeprüft` },
         h('div', { class: 'wbar' }, h('i', { class: 'ok', style: { height: `${(d.confirmed_seconds / max) * 100}%` } }), h('i', { class: 'pend', style: { height: `${(d.pending_seconds / max) * 100}%` } })),
@@ -583,6 +610,7 @@ export async function parentAdmin(view, { onLogout }) {
       h('p', null, 'Hinweise zum Lernbeginn, zu den Lernaufgaben des Tages und am Tag vor der Prüfung erscheinen beim Öffnen der App auf der Startseite des Kindes.'),
       h('p', { class: 'muted small' }, 'Zusätzlich kann das Kind in seinem Konto (💰 Konto → 🔔 Mitteilungen) Push-Erinnerungen zu einer Wunschuhrzeit einschalten – auf iPhone/iPad nur in der installierten App.')),
     h('section', { class: 'card' }, h('h2', null, 'Regeln für das Kind'), ruleExplanation(rule)),
+    payoutSettingsCard(),
     pushCard(),
     h('button', { class: 'btn ghost', onclick: () => startTour('parent', { force: true }) }, '🧭 Anleitung für Eltern ansehen'),
     installHelp(),

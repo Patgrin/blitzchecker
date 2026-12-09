@@ -2,7 +2,8 @@
 
 Installierbare Web-App (iPhone/iPad, Android, PC) ohne App Store. Das Kind erfasst Lernzeit mit Timer,
 dokumentiert sie mit Fotos und reicht Schulleistungen ein; die Eltern prüfen, geben Punkte frei und
-bestätigen tatsächlich erfolgte Auszahlungen. 1.000 Punkte = 10 €.
+lösen Wünsche aus dem Belohnungs-Shop ein. Die App zeigt nur Punkte; Taschengeld ist optional und wird
+erst beim Auszahlen umgerechnet (Umrechnung je Familie, Standard 100 Punkte = 1 €).
 
 ## Aufbau
 

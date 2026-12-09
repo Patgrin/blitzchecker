@@ -12,7 +12,7 @@ const mock = (cls, label) => h('span', { class: `btn ${cls} tour-mock`, 'aria-hi
 
 const CHILD = [
   { icon: '👋', mood: 'cheer', title: () => `Hi! Ich bin ${buddyName(state.me)}!`,
-    text: () => `Ich bin dein Lern-Buddy bei ${BRAND.app}. Fürs Lernen und für gute Noten sammelst du Punkte – die tauschst du gegen Handyzeit, Süßes oder Taschengeld. Ich zeig dir in ein paar Schritten, wie es geht!` },
+    text: () => `Ich bin dein Lern-Buddy bei ${BRAND.app}. Fürs Lernen und für gute Noten sammelst du Punkte – die tauschst du gegen Handyzeit, Süßes und andere Belohnungen. Ich zeig dir in ein paar Schritten, wie es geht!` },
   { icon: '▶️', mood: 'happy', title: '1. Lernzeit starten',
     text: 'Tippe auf der Startseite auf den großen Knopf. Wähle dein Fach, schreib kurz dein Lernziel dazu (z. B. „Vokabeln Unit 3“) und tippe auf „Starte Lernzeit“.',
     demo: () => mock('primary huge', '▶ Starte Lernzeit') },
@@ -32,7 +32,7 @@ const CHILD = [
   { icon: '🏆', mood: 'proud', title: '6. Noten eintragen',
     text: 'Hast du eine Schularbeit oder einen Test zurückbekommen? Unter 🏆 Leistungen einträgst du die Note mit Foto. Für Note 1 bis 3 gibt es Extra-Punkte.' },
   { icon: '🎁', mood: 'cheer', title: '7. Punkte einlösen',
-    text: 'Im 🎁 Shop tauschst du Punkte gegen Belohnungen, die deine Eltern festlegen – z. B. Handyzeit oder etwas Süßes. Unter 💰 Konto kannst du Taschengeld anfragen, mich anziehen und Mitteilungen 🔔 einschalten.' },
+    text: 'Im 🎁 Shop tauschst du Punkte gegen Belohnungen, die deine Eltern festlegen – z. B. Handyzeit oder etwas Süßes. Unter 💰 Konto kannst du mich anziehen, ein Sparziel festlegen und Mitteilungen 🔔 einschalten.' },
 ];
 
 const PARENT = [

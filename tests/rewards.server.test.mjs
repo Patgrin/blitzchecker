@@ -124,3 +124,27 @@ test('Buddy: Name, Farbe, Ausrüstung – Gesperrtes ist serverseitig gesperrt',
   assert.deepEqual(b2, { name: 'Blitz', color: 'pink', acc: 'glasses' });
   assert.deepEqual(o.badges.map((x) => x.key).slice(-3), ['streak3', 'streak7', 'streak30']);
 });
+
+test('Taschengeld: abschaltbar, Umrechnung frei wählbar, Kind sieht nur Punkte', async () => {
+  const f = await makeFamily('money1');
+  await rpc(f.parent, 'grant_bonus', { p_id: uuid(), p_child: f.childId, p_points: 2000, p_reason: 'Startguthaben' });
+  // Standard: an, 100 Punkte = 1 €
+  const p1 = uuid();
+  await rpc(f.child, 'payout_request', { p_id: p1, p_points: 1000 });
+  await rpc(f.child, 'payout_withdraw', { p_id: p1 });
+  // ausschalten → keine neuen Anfragen; bestehende Anfrage-IDs bleiben idempotent
+  let who = await rpc(f.parent, 'set_payout_settings', { p_enabled: false, p_points_per_euro: 200, p_min: 500, p_step: 500 });
+  assert.equal(who.family.payout_enabled, false);
+  assert.equal(who.family.points_per_euro, 200);
+  await rejects(rpc(f.child, 'payout_request', { p_id: uuid(), p_points: 1000 }), 'DISABLED');
+  assert.equal((await rpc(f.child, 'payout_request', { p_id: p1, p_points: 1000 })).status, 'withdrawn');
+  await rejects(rpc(f.child, 'set_payout_settings', { p_enabled: true, p_points_per_euro: 1, p_min: 1, p_step: 1 }), 'FORBIDDEN');
+  // wieder an mit neuer Umrechnung → Push an Eltern rechnet um
+  who = await rpc(f.parent, 'set_payout_settings', { p_enabled: true, p_points_per_euro: 200, p_min: 500, p_step: 500 });
+  await rpc(f.parent, 'push_subscribe', { p_kind: 'web', p_endpoint: `https://127.0.0.1:1/push/${uuid()}`, p_p256dh: 'x'.repeat(80), p_auth: 'y'.repeat(20), p_device: 'T' });
+  await rpc(f.child, 'payout_request', { p_id: uuid(), p_points: 500 });
+  const parentId = (await f.parent.auth.getUser()).data.user.id;
+  const { rows } = await db().query(`select body from lh_private.push_outbox where user_id = $1 order by id desc limit 1`, [parentId]);
+  assert.equal(rows[0].body, 'Max möchte 500 Punkte als Taschengeld (2,50 €).');
+  await rejects(rpc(f.parent, 'set_payout_settings', { p_enabled: true, p_points_per_euro: 0, p_min: 1, p_step: 1 }));
+});

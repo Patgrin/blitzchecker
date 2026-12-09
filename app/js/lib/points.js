@@ -1,10 +1,10 @@
-// Anzeige von Punkten, Euro und Dauer. 1 Punkt = 1 Cent; 1.000 Punkte = 10 €.
+// Anzeige von Punkten, Euro und Dauer. Die App zeigt Punkte; Euro nur beim Auszahlen (Umrechnung je Familie).
 const nf = new Intl.NumberFormat('de-DE'); // Tausenderpunkt: 1.000
 
 export function fmtPoints(n) { return nf.format(n ?? 0); }
 
-export function euro(points) {
-  const cents = Math.round(points ?? 0);
+export function euro(points, perEuro = 100) {
+  const cents = Math.round(((points ?? 0) * 100) / (perEuro || 100));
   const sign = cents < 0 ? '−' : '';
   const abs = Math.abs(cents);
   return `${sign}${nf.format(Math.floor(abs / 100))},${String(abs % 100).padStart(2, '0')} €`;
