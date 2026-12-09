@@ -110,7 +110,7 @@ export function installHelp() {
       h('li', null, 'Diese Seite in ', h('b', null, 'Safari'), ' öffnen.'),
       h('li', null, 'Auf das Teilen-Symbol tippen (Quadrat mit Pfeil).'),
       h('li', null, h('b', null, '„Zum Home-Bildschirm“'), ' wählen und bestätigen.'),
-      h('li', null, 'Lernling künftig über das neue Symbol starten.')));
+      h('li', null, 'Blitzchecker künftig über das neue Symbol starten.')));
   } else {
     box.append(h('ol', null,
       h('li', null, 'In Chrome das Menü ⋮ öffnen.'),

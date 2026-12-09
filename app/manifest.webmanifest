@@ -1,7 +1,7 @@
 {
-  "name": "Lernling",
-  "short_name": "Lernling",
-  "description": "Lernzeit, Nachweise und Leistungen sichtbar machen und belohnen",
+  "name": "Blitzchecker",
+  "short_name": "Blitzchecker",
+  "description": "Lernen lohnt sich – Lernzeit sammeln, Punkte holen, Belohnungen einlösen",
   "lang": "de-AT",
   "start_url": "./",
   "scope": "./",

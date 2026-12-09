@@ -1,7 +1,7 @@
 // Service Worker: App-Dateien offline verfügbar, Updates „Netzwerk zuerst“.
 // Daten (Supabase) werden nie zwischengespeichert. Laufende Lerneinheiten liegen in IndexedDB und
 // überstehen daher jedes Update. Bei Änderungen VERSION erhöhen (räumt alte Caches auf).
-const VERSION = 'lernheld-1.5.0';
+const VERSION = 'lernheld-1.6.0';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/app.js', './js/api.js', './js/push.js', './js/tour.js', './js/buddy.js', './js/brand.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Lernling', {
+  e.waitUntil(self.registration.showNotification(m.title || 'Blitzchecker', {
     body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag,
     icon: './icons/icon-192.png', badge: './icons/icon-192.png', lang: 'de', data: { url: m.url || '#/' },
   }));

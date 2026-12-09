@@ -244,7 +244,7 @@ begin
 
     if cardinality(v_lines) > 0 then
       perform lh_private.notify(m.user_id,
-        case when cardinality(v_lines) = 1 then 'Lernling erinnert dich' else 'Lernling: ' || cardinality(v_lines) || ' Erinnerungen' end,
+        case when cardinality(v_lines) = 1 then 'Blitzchecker erinnert dich' else 'Blitzchecker: ' || cardinality(v_lines) || ' Erinnerungen' end,
         array_to_string(v_lines, ' '), '#/', 'reminder', true, 'reminder:' || m.user_id || ':' || v_today);
       v_n := v_n + 1;
     end if;
@@ -304,7 +304,7 @@ begin
   select count(*) into v_n from public.push_subscriptions where user_id = auth.uid();
   if v_n = 0 then perform lh_private.fail('Auf diesem Konto ist noch kein Gerät für Mitteilungen angemeldet.', 'NO_DEVICE'); end if;
   insert into lh_private.push_outbox (user_id, title, body, url, tag)
-  values (auth.uid(), '🔔 Lernling', 'Mitteilungen funktionieren auf diesem Gerät.', '#/', 'test');
+  values (auth.uid(), '🔔 Blitzchecker', 'Mitteilungen funktionieren auf diesem Gerät.', '#/', 'test');
   return jsonb_build_object('devices', v_n);
 end $$;
 

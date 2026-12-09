@@ -1,4 +1,4 @@
-// Lernling – Einstieg: Anmeldung, Rollen, Navigation.
+// Blitzchecker – Einstieg: Anmeldung, Rollen, Navigation.
 import { sb, call, childEmail, clearUrlCache, syncServerTime } from './api.js';
 import { h, route, fallback, clearRoutes, dispatch, go, toast, showError, field, action, confirmDialog, currentPath } from './ui.js';
 import { kvGet, kvSet, clearAll } from './store.js';

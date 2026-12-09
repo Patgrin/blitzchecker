@@ -13,4 +13,4 @@ createServer(async (req, res) => {
   try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); const data = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(data);
   } catch { res.writeHead(404).end('not found'); }
-}).listen(port, '0.0.0.0', () => console.log(`Lernling läuft auf http://localhost:${port}`));
+}).listen(port, '0.0.0.0', () => console.log(`Blitzchecker läuft auf http://localhost:${port}`));

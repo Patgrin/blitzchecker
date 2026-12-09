@@ -371,12 +371,12 @@ export async function parentLedger(view) {
       .then(() => toast('Nachgetragen', 'ok')).catch(showError);
     reload();
   };
-  const exportLedger = () => downloadCsv(`lernling-buchungen-${todayISO()}.csv`,
+  const exportLedger = () => downloadCsv(`blitzchecker-buchungen-${todayISO()}.csv`,
     ['Nr', 'Datum', 'Art', 'Punkte', 'Saldo danach', 'Lernzeit (s)', 'Begründung', 'Berichtigt Nr'],
     [...ledger].reverse().map((l) => [l.id, fmtDateTime(l.created_at), LEDGER_LABEL[l.kind], l.points, l.balance_after, l.seconds ?? '', l.reason ?? '', l.reverses ?? '']));
   const exportSessions = async () => {
     const ss = await rows(sb.from('sessions').select('*').eq('child_id', child).neq('status', 'discarded').order('learn_date'));
-    downloadCsv(`lernling-lernverlauf-${todayISO()}.csv`,
+    downloadCsv(`blitzchecker-lernverlauf-${todayISO()}.csv`,
       ['Lerntag', 'Fach', 'Thema', 'Status', 'Gemessen (min)', 'Bestätigt (min)', 'Punkte', 'Hinweise', 'Was gelernt', 'Ohne Foto'],
       ss.map((s) => [s.learn_date, subjectById(s.subject_id)?.name, s.goal, STATUS_LABEL[s.status], s.measured_seconds != null ? (s.measured_seconds / 60).toFixed(1).replace('.', ',') : '',
         s.confirmed_seconds != null ? (s.confirmed_seconds / 60).toFixed(1).replace('.', ',') : '', s.points_awarded ?? '', s.flags.map((f) => FLAG_LABEL[f]).join(', '), s.note ?? '', s.no_photo ? s.no_photo_desc : '']));
