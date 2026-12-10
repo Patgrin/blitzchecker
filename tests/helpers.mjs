@@ -30,7 +30,7 @@ export async function rpc(c, fn, args = {}) {
 }
 
 /** Neue Familie mit Elternteil und Kind */
-export async function makeFamily(tag = 'f') {
+export async function makeFamily(tag = 'f', { exams = true } = {}) {
   const parent = client();
   const email = `p_${tag}_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.com`;
   const su = await parent.auth.signUp({ email, password: 'Passwort-123' });
@@ -39,6 +39,8 @@ export async function makeFamily(tag = 'f') {
   const username = `k${tag}${Date.now() % 1e8}${Math.floor(Math.random() * 1000)}`.toLowerCase().slice(0, 24);
   const res = await parent.functions.invoke('family-admin', { body: { action: 'create_child', username, display_name: 'Max', password: 'Kind-Passwort-1' } });
   if (res.error) { const body = await res.error.context?.text?.(); throw new Error('create_child: ' + res.error.message + ' ' + body); }
+  // Neue Familien starten ohne Termine; die Tests rechnen mit den zehn Beispielterminen.
+  if (exams) await db().query('select lh_private.seed_initial_exams($1)', [res.data.user_id]);
   const child = client();
   const si = await child.auth.signInWithPassword({ email: `${username}@kinder.lernheld.invalid`, password: 'Kind-Passwort-1' });
   if (si.error) throw si.error;

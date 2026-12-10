@@ -11,13 +11,18 @@
     "config:local": "node tools/config-local.mjs",
     "serve": "node tools/serve.mjs 5173",
     "icons": "node tools/make-icons.mjs app/icons",
-    "push:keys": "node tools/push-keys.mjs"
+    "push:keys": "node tools/push-keys.mjs",
+    "website:build": "node tools/build-website.mjs",
+    "website:serve": "node tools/build-website.mjs --serve",
+    "website:deploy": "node tools/deploy-website.mjs",
+    "website:shots": "node tools/website-shots.mjs && node tools/website-stormi.mjs && node tools/website-assets.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "pg": "^8.23.1",
+    "puppeteer-core": "^26.1.0",
     "supabase": "^3.5.0"
   },
   "private": true

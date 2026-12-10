@@ -26,7 +26,7 @@ function childPicker(onChange) {
 function needChild(view) {
   if (selectedChild()) return false;
   view.replaceChildren(h('section', { class: 'card' }, h('h2', null, 'Willkommen!'),
-    h('p', null, 'Lege zuerst ein Kinderkonto an. Die zehn Prüfungstermine aus Untis werden dabei automatisch übernommen.'),
+    h('p', null, 'Lege zuerst ein Kinderkonto an. Danach trägst du unter 📅 Termine die nächsten Schularbeiten und Tests ein – die Vorbereitung plant Blitzchecker automatisch.'),
     h('a', { class: 'btn primary', href: '#/verwaltung' }, 'Kinderkonto anlegen')));
   return true;
 }
@@ -582,7 +582,7 @@ export async function parentAdmin(view, { onLogout }) {
       h('div', { class: 'list' }, children().map((k) => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', null, k.display_name), h('div', { class: 'muted small' }, `Benutzername: ${k.username}`)),
         h('button', { class: 'btn ghost small', onclick: () => resetPw(k) }, 'Passwort ändern')))),
       h('button', { class: 'btn primary', onclick: addChild }, '+ Kinderkonto anlegen'),
-      f.exams_seeded_at ? h('p', { class: 'muted small' }, `Starttermine übernommen am ${fmtDateTime(f.exams_seeded_at)}.`) : h('p', { class: 'muted small' }, 'Beim ersten Kinderkonto werden die zehn Untis-Termine übernommen.')),
+      h('p', { class: 'muted small' }, 'Prüfungstermine trägst du unter 📅 Termine ein.')),
     h('section', { class: 'card' }, h('h2', null, 'Eltern'),
       h('div', { class: 'list' }, state.members.filter((m) => m.role === 'parent').map((p) => h('div', { class: 'item' }, h('b', null, p.display_name)))),
       h('button', { class: 'btn ghost', onclick: addParent }, '+ Elternteil hinzufügen')),

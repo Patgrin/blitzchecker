@@ -82,8 +82,8 @@ ist, die Vorbereitung beginnt oder Lernaufgaben anstehen. Nie an den Auslöser s
 
 ### 4. Erste Schritte in der App
 1. Seite öffnen → **Neu einrichten** → Eltern-E-Mail + Passwort → Familie benennen.
-2. **Mehr → Kinderkonto anlegen** (Name, Benutzername, Passwort). Dabei werden die zehn Prüfungstermine
-   aus den Untis-Screenshots genau einmal übernommen.
+2. **Mehr → Kinderkonto anlegen** (Name, Benutzername, Passwort). Neue Familien starten ohne Prüfungstermine;
+   die nächsten Schularbeiten und Tests unter **📅 Termine** eintragen.
 3. Empfohlen: danach in Supabase **Authentication → „Allow new users to sign up“ ausschalten**. Kinder- und
    weitere Elternkonten legt die App über die Edge Function an – das funktioniert weiterhin.
 4. Auf dem Gerät des Kindes anmelden („Ich bin das Kind“) und installieren:
@@ -116,3 +116,22 @@ Datenbankänderungen als **neue** Datei in `supabase/migrations/` anlegen und mi
   nächsten Öffnen mit Verbindung übertragen (als „Offline erfasst“ markiert). Einreichen, Freigaben und
   Auszahlungsanfragen brauchen eine Serververbindung.
 - Keine Untis-Synchronisation, keine KI-Bewertung, keine Bank-/Zahlungsanbindung, keine Rangliste zwischen Kindern.
+
+## Website (Marketing-Seite)
+
+Statische Website in `website/src/` (Seiten in `website/src/pages/**.html` mit JSON-Kopf `<!--meta {…}-->`), gebaut ohne
+Abhängigkeiten nach `website/dist/` (nicht eingecheckt). Stil nach Stormi: Petrol `#097d97`, Blitz-Gelb `#ffb51b`,
+Tinte `#091125`, Schrift Fredoka (lokal, OFL).
+```
+npm run website:build       # baut website/dist (SITE_URL=https://… APP_LINK=https://… CNAME=… optional)
+npm run website:serve       # Vorschau auf http://localhost:5180
+npm run website:deploy      # baut mit CNAME=blitzchecker.com und pusht dist nach github.com/Patgrin/blitzchecker-website (GitHub Pages)
+npm run website:shots       # echte App-Screenshots + Stormi-SVGs + og.png neu erzeugen (lokale Supabase, npm run serve, Edge Functions)
+```
+SEO/KI: Canonical-URLs, Open Graph, JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage, Article, BreadcrumbList),
+`sitemap.xml` (automatisch), `robots.txt` (KI-Crawler erlaubt), `llms.txt` (Faktenblatt für KI-Assistenten).
+Neue Ratgeber-Artikel: Datei unter `website/src/pages/ratgeber/` anlegen und im Ratgeber-Index, Footer und `llms.txt` verlinken.
+
+Hosting: eigenes Repo `Patgrin/blitzchecker-website` (nur gebaute Dateien, Branch `main`, GitHub Pages mit Custom Domain
+`blitzchecker.com`). DNS bei IONOS: `@` A → 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153;
+`@` AAAA → 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153; `www` CNAME → `patgrin.github.io`.

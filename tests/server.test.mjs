@@ -373,6 +373,14 @@ test('10/11: zehn Starttermine mit Leistungsart und Lernbeginn; erneuter Start l
   assert.equal(again[1].topics, 'Kontinente');
 });
 
+test('Neue Familie startet ohne vorgegebene Prüfungstermine', async () => {
+  const f = await makeFamily('leer', { exams: false });
+  const ex = (await f.child.from('exams').select('id')).data;
+  assert.equal(ex.length, 0);
+  const t = (await f.child.from('exam_tasks').select('id')).data;
+  assert.equal(t.length, 0);
+});
+
 test('12/13: Vorlauf 7 → 14 Tage (GWB: 06.01. → 30.12.2026), keine rückwirkenden Aufgaben', async () => {
   const f = await makeFamily('t12');
   const gwb = (await f.child.from('exams').select('*').eq('exam_date', '2027-01-13')).data[0];

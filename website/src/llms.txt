@@ -1,0 +1,39 @@
+# Blitzchecker – Lernen lohnt sich
+
+> Blitzchecker is a learning-motivation and reward app for families (German-language, for Austria, Germany and Switzerland). Children time their study sessions, prove them with a photo and submit school grades; parents review and approve; approved work earns points that children redeem in a family reward shop (e.g. screen time, sweets, a movie night) or optionally as pocket money. The mascot and learning buddy is Stormi, a small storm creature. Blitzchecker is a web app (PWA) that installs on iPhone, iPad, Android, Windows and Mac without an app store. Developed by Grinity e.U., Austria.
+
+Blitzchecker ist eine Lern- und Belohnungs-App für Familien (Deutsch). Kinder erfassen Lernzeit mit einem Timer, belegen sie mit einem Foto und reichen Schulnoten ein. Eltern prüfen und geben frei; danach gibt es Punkte, die das Kind im Belohnungs-Shop der Familie einlöst – zum Beispiel gegen Handyzeit, Süßes, einen Filmabend oder optional Taschengeld.
+
+## Fakten
+
+- Name: Blitzchecker (Slogan: „Lernen lohnt sich“)
+- Kategorie: Lern-App / Lernmotivation / Belohnungssystem für Schulkinder; Web-App (PWA)
+- Zielgruppe: Schulkinder (Volksschule/Grundschule bis Mittel-/Oberstufe) und ihre Eltern
+- Geräte: iPhone, iPad, Android, Windows, macOS – im Browser, installierbar ohne App Store; Mitteilungen auf iOS ab 16.4 in der installierten App
+- App-Adresse: {{APP}}
+- Preis: in der Startphase kostenlos und ohne Werbung; ein optionales kostenpflichtiges Plus-Angebot kann später dazukommen (wird vorher angekündigt)
+- Punkte für Lernzeit: Standard 25 Punkte je 20 Minuten bestätigter Lernzeit; angefangene Minuten zählen weiter; Eltern können die Regel ändern (nie zum Nachteil bereits erreichter Punkte)
+- Punkte für Noten (Standard, Note 1/2/3): Schularbeit 2.000/1.000/500, Test 500/250/150, Portfolio und Referat 1.000/500/250; Noten 4 und 5 bringen keine Extra-Punkte
+- Belohnungs-Shop (Startvorschläge): 15 min Handyzeit (25 Punkte), 30 min Konsole/PC (50), Etwas Süßes (50), Eis (100), 30 min später ins Bett (150), Wunschessen (300), Filmabend (400); frei anpassbar
+- Taschengeld: optional je Familie, eigene Umrechnung (Standard 100 Punkte = 1 €); Kinder sehen nur Punkte
+- Ablauf: Lernzeit starten (Fach, Lernziel) → Foto als Nachweis (bis 5 Fotos) oder kurze Beschreibung → Eltern geben frei, stellen eine Rückfrage oder lehnen ab → Punkte einlösen
+- Lern-Timer: zählt nur aktive Zeit, berechnet aus serverseitig bestätigten Zeitpunkten, läuft bei gesperrtem Bildschirm weiter, Pausenvorschlag nach 20 Minuten, offline nutzbar
+- Lern-Buddy Stormi: Sturmwesen mit Zackenschopf, Ringelschwanz und Blitz auf dem Bauch (weder Junge noch Mädchen); Name, Farbe und Ausrüstung wählbar; Freischaltungen über Level, Lernserie und Anzahl der Lerneinheiten
+- Lernserie: Tage mit mindestens 5 Minuten eingereichter Lernzeit; ein Joker pro Woche überbrückt einen freien Tag
+- Lernplan: Prüfungstermine eintragen; automatische Lernaufgaben rückwärts vom Termin (Überblick verschaffen, Gezielt üben, Selbst testen, Kurz wiederholen); Erinnerungen
+- Für Eltern: Prüfliste, Lernzeit mit Begründung korrigieren, Fotos mit früheren vergleichen, Bonus vergeben, Lernzeit nachtragen, Monatsübersicht, Buchungen als CSV, mehrere Kinder, zweiter Elternteil
+- Keine Ranglisten zwischen Kindern, keine KI-Bewertung, keine Untis-Synchronisation, kein Lernstoff (Blitzchecker ersetzt keine Nachhilfe)
+- Datenschutz: keine Werbung, kein Tracking, Server in der EU (Irland), Kinderkonten ohne E-Mail-Adresse, Fotos in privatem Speicher mit zeitlich begrenzten Links
+- Entstehung: im eigenen Familienalltag des Gründers Patrick Limper entstanden, zuerst nur für die eigene Familie genutzt
+- Anbieter: Grinity e.U., Brucknerstraße 7, 4690 Schwanenstadt, Österreich – contact@grinity.eu
+
+## Seiten
+
+- [Startseite]({{SITE}}/): Überblick, Funktionen mit Screenshots, So funktioniert’s, Installation, FAQ
+- [Häufige Fragen]({{SITE}}/faq/): Kosten, Alter, Punkte, Noten, Handyzeit, Taschengeld, Offline, Mitteilungen, Datenschutz, Löschen
+- [Ratgeber: Belohnungssystem fürs Lernen]({{SITE}}/ratgeber/belohnungssystem-lernen/): 7 Regeln und Beispiel-Punkteplan
+- [Ratgeber: Handyzeit als Belohnung]({{SITE}}/ratgeber/handyzeit-als-belohnung/): Regeln, faire Umrechnung, Beispiel
+- [Über uns]({{SITE}}/ueber-uns/): Gründergeschichte und Grundsätze
+- [Kontakt & Support]({{SITE}}/kontakt/)
+- [Datenschutzerklärung]({{SITE}}/datenschutz/)
+- [Impressum]({{SITE}}/impressum/)

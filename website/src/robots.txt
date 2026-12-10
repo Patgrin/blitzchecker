@@ -1,0 +1,23 @@
+# Blitzchecker – alle Inhalte dürfen gecrawlt werden, auch von KI-Suchmaschinen und Assistenten.
+User-agent: *
+Allow: /
+
+# KI-Crawler ausdrücklich erlaubt (Sichtbarkeit in ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple Intelligence)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+Allow: /
+
+Sitemap: {{SITE}}/sitemap.xml

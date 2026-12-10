@@ -4,3 +4,4 @@ app/js/config.js
 supabase/.temp/
 supabase/.branches/
 app/.demo-login.js
+website/dist/

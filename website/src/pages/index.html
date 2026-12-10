@@ -1,0 +1,333 @@
+<!--meta {
+  "title": "Blitzchecker – Lern-App mit Belohnungssystem für Kinder",
+  "ogTitle": "Blitzchecker – Lernen lohnt sich ⚡",
+  "description": "Kinder sammeln Punkte für Lernzeit und gute Noten und tauschen sie gegen Belohnungen wie Handyzeit. Eltern prüfen und geben frei. Ohne Werbung, Server in der EU.",
+  "schema": ["org", "website", "app", "faq"],
+  "appDescription": "Blitzchecker ist eine Lern- und Belohnungs-App für Familien: Kinder erfassen ihre Lernzeit mit einem Timer, belegen sie mit einem Foto und reichen Schulnoten ein. Eltern prüfen und geben frei, danach gibt es Punkte, die im Belohnungs-Shop gegen Handyzeit, Süßes, Erlebnisse oder optional Taschengeld eingelöst werden. Der Lern-Buddy Stormi motiviert mit Lernserien, Levels und Freischaltungen.",
+  "features": ["Lern-Timer mit Pausen und Foto-Nachweis", "Punkte für Lernzeit (Standard: 25 Punkte je 20 Minuten)", "Extra-Punkte für Noten 1 bis 3", "Belohnungs-Shop mit frei festlegbaren Belohnungen", "Optionales Taschengeld mit eigener Umrechnung", "Lern-Buddy Stormi mit Lernserie, Levels und Freischaltungen", "Prüfungstermine mit automatischem Lernplan", "Prüfliste und Freigabe für Eltern", "Push-Mitteilungen", "Offline-fähig, installierbar ohne App Store"],
+  "faq": [
+    ["Was ist Blitzchecker?", "Blitzchecker ist eine Lern- und Belohnungs-App für Familien. Kinder starten für jede Lerneinheit einen Timer, belegen sie mit einem Foto und reichen sie ein. Eltern prüfen und geben frei – dann gibt es Punkte. Die Punkte tauscht das Kind im Belohnungs-Shop gegen Belohnungen, die die Eltern festlegen, zum Beispiel Handyzeit, etwas Süßes oder einen Filmabend."],
+    ["Was kostet Blitzchecker?", "In der Startphase ist Blitzchecker kostenlos und werbefrei. Später kann ein kostenpflichtiges Plus-Angebot mit Zusatzfunktionen dazukommen. Darüber informieren wir rechtzeitig vorher – niemand wird ungefragt zahlungspflichtig, und Werbung gibt es auch dann nicht."],
+    ["Muss ich Blitzchecker im App Store herunterladen?", "Nein. Blitzchecker ist eine Web-App (PWA): Du öffnest sie im Browser und installierst sie mit zwei Fingertipps auf dem Home-Bildschirm. Das funktioniert auf iPhone, iPad, Android-Handys und am PC oder Mac."],
+    ["Wie viele Punkte gibt es fürs Lernen?", "Standardmäßig gibt es 25 Punkte für je 20 Minuten bestätigte Lernzeit. Angefangene Minuten gehen nicht verloren, sondern zählen beim nächsten Mal weiter. Eltern können die Regel jederzeit anpassen; bereits erreichte Punkte werden dadurch nie schlechter bewertet."],
+    ["Kann mein Kind beim Lern-Timer schummeln?", "Schwer. Die Lernzeit wird aus Zeitpunkten berechnet, die der Server bestätigt, Pausen zählen nicht. Zu jeder Einheit gehört ein Foto oder eine kurze Beschreibung, und Punkte gibt es erst nach deiner Freigabe. Du kannst Fotos mit früheren vergleichen, nachfragen oder die Zeit mit Begründung korrigieren."],
+    ["Sieht mein Kind Geldbeträge?", "Nein. Kinder sehen in Blitzchecker nur Punkte. Taschengeld ist optional und kann pro Familie ausgeschaltet werden. Wenn ihr es nutzt, legt ihr die Umrechnung selbst fest (Standard: 100 Punkte = 1 €) – umgerechnet wird erst beim Auszahlen."]
+  ]
+}-->
+<section class="hero" aria-labelledby="hero-titel">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">⚡ Die Lern-App für Familien</span>
+      <h1 id="hero-titel">Lernen lohnt sich – <span class="hl">mit Blitzchecker</span></h1>
+      <p class="lead">Dein Kind sammelt für <strong>Lernzeit und gute Noten Punkte</strong> und tauscht sie gegen Belohnungen, die ihr gemeinsam festlegt: Handyzeit, Süßes, ein Filmabend oder Taschengeld. Du prüfst mit einem Fingertipp und gibst frei. Stormi, der Lern-Buddy, feiert jeden Fortschritt mit.</p>
+      <div class="btn-row">
+        <!-- PRÜFEN: Registrierung in Supabase muss offen sein. „Kostenlos starten“ bleibt auch bei einem späteren Plus-Angebot richtig, solange es einen kostenlosen Einstieg gibt. -->
+        <a class="btn big" href="{{APP}}" data-app>Kostenlos starten
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn big white" href="#so-gehts">So funktioniert’s</a>
+      </div>
+      <ul class="trust">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffb51b" stroke="#091125" stroke-width="2"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#091125" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Ohne Werbung</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffb51b" stroke="#091125" stroke-width="2"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#091125" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Ohne Tracking</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffb51b" stroke="#091125" stroke-width="2"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#091125" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Server in der EU</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffb51b" stroke="#091125" stroke-width="2"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#091125" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>iPhone, Android &amp; PC</li>
+      </ul>
+    </div>
+    <div class="hero-art">
+      <div class="bubble"><b>Stormi</b>Hi! Ich bin Stormi. Sammeln wir heute ein paar Blitzpunkte? ⚡</div>
+      <div class="phone"><img src="/img/screens/kind-start.webp" alt="Blitzchecker-Startseite eines Kindes: Stormi gratuliert zu 10 Tagen Lernserie, 1.000 Punkte verfügbar, großer Knopf „Starte Lernzeit“" width="390" height="844" fetchpriority="high"></div>
+      <img class="stormi" src="/img/stormi/stormi-cheer.svg" alt="Stormi, der Lern-Buddy von Blitzchecker, jubelt" width="240" height="240">
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="problem-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Kennst du das?</span>
+      <h2 id="problem-titel">„Hast du schon gelernt?“ – „Ja, eh!“</h2>
+      <p>Lernen ist oft unsichtbar, Belohnungen sind spontan und Diskussionen ums Handy gibt es jeden Tag. Blitzchecker bringt Ordnung hinein – mit klaren Regeln, die vorher feststehen.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card reveal"><div class="ico" aria-hidden="true">🙈</div><h3>Lernen bleibt unsichtbar</h3><p>Ob eine Stunde geübt wurde oder fünf Minuten – von außen sieht man es nicht. Mit Blitzchecker wird jede Lerneinheit mit Fach, Ziel, Dauer und Foto festgehalten.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">⚖️</div><h3>Belohnungen ohne System</h3><p>Mal gibt es Handyzeit, mal nicht. Kinder empfinden das schnell als unfair. Im Belohnungs-Shop steht vorher fest, was eine Belohnung kostet – für alle nachvollziehbar.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">😮‍💨</div><h3>Alles erst am Abend davor</h3><p>Die Schularbeit ist morgen, gelernt wird heute. Blitzchecker plant die Vorbereitung rückwärts vom Prüfungstermin und erinnert rechtzeitig.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tight cream2" aria-labelledby="fakten-titel">
+  <div class="wrap">
+    <h2 id="fakten-titel" class="center reveal">Blitzchecker auf einen Blick</h2>
+    <dl class="facts reveal">
+      <div><dt>Was</dt><dd>Lern- und Belohnungs-App für Familien</dd></div>
+      <div><dt>Für wen</dt><dd>Schulkinder und ihre Eltern</dd></div>
+      <div><dt>Geräte</dt><dd>iPhone, iPad, Android, PC &amp; Mac – ohne App Store</dd></div>
+      <div><dt>Punkte</dt><dd>25 Punkte je 20 Minuten Lernzeit (anpassbar)</dd></div>
+      <div><dt>Noten</dt><dd>Extra-Punkte für Note 1 bis 3</dd></div>
+      <div><dt>Belohnungen</dt><dd>Frei festlegbar, Taschengeld optional</dd></div>
+      <div><dt>Datenschutz</dt><dd>Ohne Werbung &amp; Tracking, Server in der EU</dd></div>
+      <div><dt>Preis</dt><dd>Kostenlos in der Startphase</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="sec" id="so-gehts" aria-labelledby="so-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">So funktioniert’s</span>
+      <h2 id="so-titel">In 4 Schritten vom Lernen zur Belohnung</h2>
+      <p>Einfach genug für Kinder, fair genug für Eltern. Eine Lerneinheit ist in wenigen Sekunden gestartet und eingereicht.</p>
+    </div>
+    <ol class="grid g4 steps">
+      <li class="card step reveal"><h3>Lernzeit starten</h3><p>Fach wählen, Lernziel eintippen („Vokabeln Unit 4“) und los. Pausen zählen nicht, die Uhr läuft auch bei gesperrtem Bildschirm.</p></li>
+      <li class="card step reveal"><h3>Foto als Nachweis</h3><p>Nach dem Lernen das Heft fotografieren – bis zu fünf Fotos. Mündlich geübt? Dann reicht ein Satz, was gemacht wurde.</p></li>
+      <li class="card step reveal"><h3>Eltern geben frei</h3><p>Du siehst Fach, Dauer und Foto, gibst frei, stellst eine Rückfrage oder lehnst ab. Erst nach der Freigabe gibt es Punkte.</p></li>
+      <li class="card step reveal"><h3>Punkte einlösen</h3><p>Im Belohnungs-Shop tauscht dein Kind Punkte gegen Handyzeit, Süßes, Erlebnisse oder – wenn ihr wollt – Taschengeld.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec cream2" id="funktionen" aria-labelledby="funktionen-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Funktionen</span>
+      <h2 id="funktionen-titel">Alles, was Lernen in eurer Familie leichter macht</h2>
+      <p>Echte Ansichten aus der App – so sieht Blitzchecker auf dem Handy aus.</p>
+    </div>
+
+    <article class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Lern-Timer</span>
+        <h3 class="f-title">Ein Lern-Timer, der fair zählt</h3>
+        <p>Dein Kind startet die Lernzeit mit einem großen Knopf, wählt das Fach und schreibt kurz dazu, was es lernt. Blitzchecker zählt nur aktive Lernzeit – und rechnet sie aus Zeitpunkten, die der Server bestätigt.</p>
+        <ul class="checks">
+          <li>Pause und Weiter mit einem Tipp, Pausen zählen nicht</li>
+          <li>Läuft weiter, wenn das Display aus ist oder die App kurz geschlossen wird</li>
+          <li>Pausenvorschlag nach 20 Minuten</li>
+          <li>Funktioniert auch ohne Internet – wird später übertragen</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob" aria-hidden="true"></span>
+        <div class="phone tilt-r"><img src="/img/screens/kind-timer.webp" alt="Laufender Lern-Timer in Blitzchecker: Englisch, Vokabeln Unit 4, 17:44 Minuten, Knöpfe Pause und Stoppe Lernzeit" width="390" height="844" loading="lazy"></div>
+        <img class="sticker" src="/img/stormi/stormi-think.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+
+    <article class="feature flip">
+      <div class="f-text reveal">
+        <span class="kicker">Belohnungs-Shop</span>
+        <h3 class="f-title">Belohnungen, die ihr selbst festlegt</h3>
+        <p>Im Shop legst du fest, was es gibt und wie viele Punkte es kostet. Zum Start sind schon Ideen drin – von „15 min Handyzeit“ über „Etwas Süßes“ bis „30 min später ins Bett“. Zur Orientierung zeigt Blitzchecker, wie lange man dafür lernen muss.</p>
+        <ul class="checks">
+          <li>Handyzeit, Konsole, Süßes, Wunschessen, Filmabend – alles frei anpassbar</li>
+          <li>Punkte werden reserviert und erst abgebucht, wenn du „Erhalten“ bestätigst</li>
+          <li>Sparziel für größere Wünsche</li>
+          <li>Taschengeld optional – mit eurer eigenen Umrechnung</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob p" aria-hidden="true"></span>
+        <div class="phone tilt-l"><img src="/img/screens/kind-shop.webp" alt="Belohnungs-Shop in Blitzchecker: 15 min Handyzeit für 25 Punkte, 30 min Konsole/PC für 50 Punkte, offener Wunsch mit reservierten Punkten" width="390" height="844" loading="lazy"></div>
+        <img class="sticker" src="/img/stormi/stormi-crown.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Stormi &amp; Lernserie</span>
+        <h3 class="f-title">Stormi – der Lern-Buddy, der mitfiebert</h3>
+        <p>Stormi ist ein kleines Sturmwesen mit Zackenschopf, Ringelschwanz und einem Blitz auf dem Bauch. Stormi begrüßt dein Kind, gibt Tipps und feiert jede Freigabe mit Konfetti. Name und Farbe wählt dein Kind selbst.</p>
+        <ul class="checks">
+          <li>Lernserie: jeder Tag mit mindestens 5 Minuten Lernzeit zählt</li>
+          <li>Ein Joker pro Woche rettet die Serie an einem freien Tag</li>
+          <li>Levels und Abzeichen für Fortschritt</li>
+          <li>Ausrüstung freischalten: Brille, Stirnband, Kopfhörer, Umhang, Krone …</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob" aria-hidden="true"></span>
+        <div class="phone tilt-r"><img src="/img/screens/kind-konto.webp" alt="Kontoansicht in Blitzchecker mit 1.000 verfügbaren Punkten und Stormi, dem Lern-Buddy, mit Kopfhörern und Farbauswahl" width="390" height="844" loading="lazy"></div>
+        <img class="sticker l" src="/img/stormi/stormi-cheer-cape.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+
+    <article class="feature flip">
+      <div class="f-text reveal">
+        <span class="kicker">Lernplan &amp; Termine</span>
+        <h3 class="f-title">Lernplan statt Last-Minute-Panik</h3>
+        <p>Tragt Schularbeiten und Tests ein – Blitzchecker plant die Vorbereitung automatisch rückwärts: erst Überblick verschaffen, dann gezielt üben, selbst testen und am Vortag kurz wiederholen.</p>
+        <ul class="checks">
+          <li>Countdown bis zur nächsten Prüfung</li>
+          <li>Lernaufgaben für die nächsten 14 Tage, direkt mit „Starten“</li>
+          <li>Erinnerung, wenn die Vorbereitung beginnt oder morgen eine Prüfung ist</li>
+          <li>Lernstoff und eigene Aufgaben ergänzen</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob p" aria-hidden="true"></span>
+        <div class="phone tilt-l"><img src="/img/screens/kind-termine.webp" alt="Lernplan in Blitzchecker für die nächsten 14 Tage mit Aufgaben wie Gezielt üben, Selbst testen und Kurz wiederholen" width="390" height="844" loading="lazy"></div>
+        <img class="sticker" src="/img/stormi/stormi-glasses.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Gute Noten</span>
+        <h3 class="f-title">Gute Noten zählen extra</h3>
+        <p>Schularbeit zurückbekommen? Dein Kind trägt Note und Foto unter „Leistungen“ ein. Für die Noten 1 bis 3 gibt es Extra-Punkte – die Höhe legt ihr fest. So wird nicht nur das Ergebnis belohnt, sondern auch der Weg dorthin.</p>
+        <ul class="checks">
+          <li>Schularbeiten, Tests, Portfolios und Referate</li>
+          <li>Standard: bis zu 2.000 Punkte für eine Schularbeit mit Note 1</li>
+          <li>Foto oder Nachweis persönlich zeigen</li>
+          <li>Hinweis bei doppelt eingereichten Noten</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob" aria-hidden="true"></span>
+        <div class="phone tilt-r"><img src="/img/screens/kind-leistungen.webp" alt="Leistungen in Blitzchecker: Englisch-Schularbeit Note 2 eingereicht, Mathematik-Test Note 1 freigegeben mit 500 Punkten" width="390" height="844" loading="lazy"></div>
+        <img class="sticker l" src="/img/stormi/stormi-proud.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+
+    <article class="feature flip" id="eltern">
+      <div class="f-text reveal">
+        <span class="kicker">Für Eltern</span>
+        <h3 class="f-title">In Sekunden geprüft und freigegeben</h3>
+        <p>In der Prüfliste landet alles, was dein Kind einreicht – mit Fach, Lernziel, Dauer und Foto. Ein Tipp auf „Freigeben“ und die Punkte sind gutgeschrieben. Auf Wunsch bekommst du eine Mitteilung, sobald etwas wartet.</p>
+        <ul class="checks">
+          <li>Freigeben, Rückfrage stellen oder ablehnen</li>
+          <li>Lernzeit vor der Freigabe korrigieren – mit Begründung</li>
+          <li>Fotos mit früheren vergleichen</li>
+          <li>Mehrere Kinder und ein zweiter Elternteil möglich</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob p" aria-hidden="true"></span>
+        <div class="phone tilt-l"><img src="/img/screens/eltern-pruefen.webp" alt="Prüfliste für Eltern in Blitzchecker: Lerneinheit Mathematik mit Foto vom Heft und den Knöpfen Rückfrage, Ablehnen und Freigeben" width="390" height="844" loading="lazy"></div>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Überblick</span>
+        <h3 class="f-title">Alles im Blick – auch das Taschengeld</h3>
+        <p>Die Monatsübersicht zeigt, wie viel gelernt und verdient wurde. Jede Buchung steht im Journal, nichts geht verloren und nichts wird doppelt gebucht.</p>
+        <ul class="checks">
+          <li>Lernzeit je Tag und Punkte im Monat</li>
+          <li>Bonus vergeben oder vergessene Lernzeit nachtragen</li>
+          <li>Buchungen als CSV exportieren</li>
+          <li>Dein Kind sieht nur Punkte – Euro erst beim Auszahlen, wenn ihr das wollt</li>
+        </ul>
+      </div>
+      <div class="f-media reveal"><span class="blob" aria-hidden="true"></span>
+        <div class="phone tilt-r"><img src="/img/screens/eltern-uebersicht.webp" alt="Monatsübersicht für Eltern in Blitzchecker mit verdienten Punkten, bestätigter Lernzeit und Lernzeit je Tag" width="390" height="844" loading="lazy"></div>
+        <img class="sticker" src="/img/stormi/stormi-happy.svg" alt="" width="120" height="120" loading="lazy">
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="split-titel">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Für die ganze Familie</span><h2 id="split-titel">Kinder lieben es. Eltern auch.</h2></div>
+    <div class="grid g2 split">
+      <div class="card y reveal">
+        <h3><img src="/img/stormi/stormi-cheer.svg" alt="" width="74" height="74" loading="lazy">Für Kinder</h3>
+        <ul class="checks">
+          <li>Sofort sehen, was Lernen bringt: Punkte, Level, Lernserie</li>
+          <li>Selbst entscheiden, wofür gespart wird</li>
+          <li>Ein eigener Lern-Buddy zum Anziehen und Freischalten</li>
+          <li>Kinderkonto mit Benutzername – ohne E-Mail-Adresse</li>
+        </ul>
+      </div>
+      <div class="card p reveal">
+        <h3><img src="/img/stormi/stormi-glasses.svg" alt="" width="74" height="74" loading="lazy">Für Eltern</h3>
+        <ul class="checks">
+          <li>Weniger Diskussionen – die Regeln stehen vorher fest</li>
+          <li>Lernzeit und Noten nachvollziehbar mit Foto</li>
+          <li>Belohnungen und Umrechnung selbst bestimmen</li>
+          <li>Regeländerungen gelten nie zum Nachteil des Kindes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec ink" aria-labelledby="warum-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Warum es funktioniert</span>
+      <h2 id="warum-titel">Anstrengung belohnen, nicht nur Ergebnisse</h2>
+      <p>Blitzchecker folgt ein paar einfachen Grundsätzen, die jede Familie kennt – und macht sie im Alltag umsetzbar.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card reveal"><div class="ico" aria-hidden="true">⏱️</div><h3>Lernzeit zählt</h3><p>Punkte gibt es schon fürs Dranbleiben, nicht erst für die Note. Das lohnt sich auch für Kinder, denen Schule schwerer fällt.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">📋</div><h3>Klare Regeln vorab</h3><p>Was eine Belohnung kostet, steht vorher fest. Ändert ihr die Regeln, wird bereits Verdientes nie schlechter bewertet.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">🎯</div><h3>Kleine Etappen</h3><p>Alle 20 Minuten gibt es Punkte, jeden Tag wächst die Lernserie. Kleine Erfolge motivieren mehr als ein fernes Ziel.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">💬</div><h3>Im Gespräch bleiben</h3><p>Freigeben, nachfragen, loben: Blitzchecker ersetzt das Gespräch nicht, sondern gibt euch einen guten Anlass dafür.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">🤝</div><h3>Keine Ranglisten</h3><p>Kinder werden nicht miteinander verglichen. Jedes Kind sammelt für sich – Geschwister streiten nicht um Platz eins.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">📚</div><h3>Mehr erfahren</h3><p>Im <a href="/ratgeber/belohnungssystem-lernen/">Ratgeber</a> erklären wir, wie ein Belohnungssystem fürs Lernen gelingt – mit oder ohne App.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec petrol" id="datenschutz" aria-labelledby="ds-titel">
+  <div class="wrap narrow center">
+    <span class="kicker">Datenschutz</span>
+    <h2 id="ds-titel">Familiendaten gehören in die Familie</h2>
+    <p style="font-size:1.15rem">Blitzchecker zeigt keine Werbung, nutzt keine Tracker und verkauft keine Daten. Fotos liegen in einem privaten Speicher, den nur eure Familie sehen kann. Kinderkonten brauchen keine E-Mail-Adresse, und die Server stehen in der EU.</p>
+    <ul class="badges">
+      <li>🚫 Keine Werbung</li><li>🕵️ Kein Tracking</li><li>📍 Server in der EU</li><li>🔒 Private Fotos</li><li>👧 Kinderkonto ohne E-Mail</li>
+    </ul>
+    <p style="margin-top:2rem"><a class="btn white" href="/datenschutz/">Datenschutzerklärung lesen</a></p>
+  </div>
+</section>
+
+<section class="sec" id="installieren" aria-labelledby="inst-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Installieren</span>
+      <h2 id="inst-titel">In 30 Sekunden auf dem Handy – ohne App Store</h2>
+      <p>Blitzchecker ist eine Web-App. Du öffnest sie im Browser und legst sie wie eine normale App auf den Home-Bildschirm.</p>
+    </div>
+    <div class="grid g3 os">
+      <div class="card reveal"><div class="ico" aria-hidden="true">🍎</div><h3>iPhone &amp; iPad</h3><ol><li><a href="{{APP}}" data-app>Blitzchecker</a> in Safari öffnen</li><li>Auf „Teilen“ tippen</li><li>„Zum Home-Bildschirm“ wählen</li></ol><p class="small">Mitteilungen gibt es auf iPhone und iPad ab iOS 16.4 in der installierten App.</p></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">🤖</div><h3>Android</h3><ol><li><a href="{{APP}}" data-app>Blitzchecker</a> in Chrome öffnen</li><li>Menü ⋮ antippen</li><li>„App installieren“ wählen</li></ol></div>
+      <div class="card reveal"><div class="ico" aria-hidden="true">💻</div><h3>PC &amp; Mac</h3><ol><li><a href="{{APP}}" data-app>Blitzchecker</a> in Chrome oder Edge öffnen</li><li>Installieren-Symbol in der Adresszeile anklicken</li><li>Oder einfach im Browser nutzen</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="ueber-uns" aria-labelledby="story-titel">
+  <div class="wrap narrow">
+    <div class="story reveal">
+      <img src="/img/stormi/stormi-proud.svg" alt="Stormi steht stolz da" width="220" height="220" loading="lazy">
+      <div>
+        <span class="kicker">Über uns</span>
+        <h2 id="story-titel">Von einer Familie für Familien</h2>
+        <blockquote>
+          <p>„Wann wird gelernt, wie lange – und gibt es danach Handyzeit? Diese Diskussionen hatten wir jeden Nachmittag. Also haben wir klare Regeln aufgeschrieben und ich habe daraus eine App gebaut, zuerst nur für unsere Familie. Heute steht Blitzchecker allen Familien offen.“</p>
+        </blockquote>
+        <cite>Patrick Limper, Gründer · Grinity e.U., Oberösterreich</cite>
+        <a class="btn white" href="/ueber-uns/">Die ganze Geschichte</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec cream2" id="faq" aria-labelledby="faq-titel">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">FAQ</span><h2 id="faq-titel">Häufige Fragen</h2></div>
+    <!--FAQ-->
+    <p class="center" style="margin-top:2rem"><a class="btn white" href="/faq/">Alle Fragen &amp; Antworten</a></p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="cta-titel">
+  <div class="wrap">
+    <div class="cta reveal">
+      <img src="/img/stormi/stormi-cheer-cape.svg" alt="Stormi mit Umhang jubelt" width="210" height="210" loading="lazy">
+      <div>
+        <h2 id="cta-titel">Bereit für den ersten Blitzpunkt?</h2>
+        <p>Familie anlegen, Kinderkonto erstellen, Belohnungen festlegen – in wenigen Minuten seid ihr startklar.</p>
+        <div class="btn-row"><a class="btn big petrol" href="{{APP}}" data-app>Jetzt kostenlos starten</a><a class="btn big white" href="/kontakt/">Frage stellen</a></div>
+      </div>
+    </div>
+  </div>
+</section>
