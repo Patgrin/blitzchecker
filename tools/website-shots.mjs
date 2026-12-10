@@ -36,6 +36,8 @@ ok(await cc.auth.signInWithPassword({ email: `${child.username}@kinder.lernheld.
 const me = await rpc(cc, 'whoami');
 const childId = me.user_id ?? me.member?.user_id ?? created?.user_id;
 const familyId = me.family_id ?? me.member?.family_id;
+// Screenshots zeigen den vollen Umfang (Lernplan, Taschengeld) → Familie mit Plus
+await db.query('insert into public.family_plus (family_id, forever) values ($1, true) on conflict (family_id) do update set forever = true', [familyId]);
 const subjects = Object.fromEntries(ok(await pc.from('subjects').select('id, code'), 'subjects').map((s) => [s.code, s.id]));
 try { await rpc(pc, 'seed_default_rewards', {}); } catch { /* evtl. schon angelegt */ }
 

@@ -502,6 +502,12 @@
       "import_map": "./functions/family-admin/deno.json",
       "entrypoint": "./functions/family-admin/index.ts"
     },
+    "billing": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/billing/deno.json",
+      "entrypoint": "./functions/billing/index.ts"
+    },
     "push-send": {
       "enabled": true,
       "verify_jwt": false,

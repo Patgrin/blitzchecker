@@ -52,9 +52,9 @@ export async function rows(query) {
 export async function adminAction(body) {
   const res = await sb.functions.invoke('family-admin', { body });
   if (res.error) {
-    let msg = res.error.message;
-    try { const j = await res.error.context.json(); if (j?.error) msg = j.error; } catch { /* ignore */ }
-    throw new ApiError(msg, { network: isNetworkError(res.error) });
+    let msg = res.error.message, hint = '';
+    try { const j = await res.error.context.json(); if (j?.error) msg = j.error; hint = j?.hint ?? ''; } catch { /* ignore */ }
+    throw new ApiError(msg, { hint, network: isNetworkError(res.error) });
   }
   return res.data;
 }

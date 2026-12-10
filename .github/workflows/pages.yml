@@ -20,9 +20,11 @@ jobs:
           KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           # öffentlicher Schlüssel (kein Geheimnis); per Variable VAPID_PUBLIC_KEY überschreibbar
           VAPID: ${{ vars.VAPID_PUBLIC_KEY || 'BMOmZN1-kcQrZ6dl6ynIB_NByOgYh3-YAw4mG9RngyJ9BEy4zsPeRVKMmZowAs-Bn_3QPCLSXliBIEXkvHwrDwg' }}
+          # öffentlicher RevenueCat-Web-Billing-Schlüssel (kein Geheimnis); leer = Plus noch nicht kaufbar
+          RC: ${{ vars.REVENUECAT_WEB_KEY }}
         run: |
           test -n "$URL" && test -n "$KEY" || { echo "SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY fehlen"; exit 1; }
-          printf "export default {\n  supabaseUrl: '%s',\n  supabaseKey: '%s',\n  childEmailDomain: 'kinder.lernheld.invalid',\n  vapidPublicKey: '%s',\n};\n" "$URL" "$KEY" "$VAPID" > app/js/config.js
+          printf "export default {\n  supabaseUrl: '%s',\n  supabaseKey: '%s',\n  childEmailDomain: 'kinder.lernheld.invalid',\n  vapidPublicKey: '%s',\n  revenuecatKey: '%s',\n};\n" "$URL" "$KEY" "$VAPID" "$RC" > app/js/config.js
           rm -f app/.demo-login.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

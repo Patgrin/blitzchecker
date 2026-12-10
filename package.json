@@ -4,7 +4,7 @@
   "description": "Lernheld – Lern- und Belohnungs-PWA",
   "scripts": {
     "test": "node --test tests/unit.test.mjs tests/push.test.mjs",
-    "test:server": "node --test --test-reporter=spec tests/server.test.mjs tests/push.server.test.mjs tests/rewards.server.test.mjs",
+    "test:server": "node --test --test-reporter=spec tests/server.test.mjs tests/push.server.test.mjs tests/rewards.server.test.mjs tests/plus.server.test.mjs",
     "db:start": "supabase start -x studio,realtime,mailpit,vector,logflare,imgproxy,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
     "functions:serve": "supabase functions serve",
@@ -20,6 +20,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "devDependencies": {
+    "@revenuecat/purchases-js": "^1.82.0",
     "@supabase/supabase-js": "^2.120.0",
     "pg": "^8.23.1",
     "puppeteer-core": "^26.1.0",

@@ -52,8 +52,8 @@ Deno.serve(async (req) => {
       if (!USERNAME_RE.test(username)) return json(req, 400, { error: "Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Bindestrich, Unterstrich." });
       if (!name) return json(req, 400, { error: "Bitte einen Namen angeben." });
       if (password.length < 8) return json(req, 400, { error: "Passwort: mindestens 8 Zeichen." });
-      const chk = await admin.rpc("admin_assert_parent", { p_parent: caller, p_child: null });
-      if (chk.error) return json(req, 403, { error: chk.error.message });
+      const chk = await admin.rpc("admin_can_add", { p_parent: caller, p_role: "child" });
+      if (chk.error) return json(req, 403, { error: chk.error.message, hint: chk.error.hint });
       const created = await admin.auth.admin.createUser({
         email: `${username}@${CHILD_EMAIL_DOMAIN}`, password, email_confirm: true,
         user_metadata: { lernheld_role: "child" },
@@ -89,8 +89,8 @@ Deno.serve(async (req) => {
       const password = String(body.password ?? "");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(req, 400, { error: "Bitte eine gültige E-Mail-Adresse angeben." });
       if (password.length < 8) return json(req, 400, { error: "Passwort: mindestens 8 Zeichen." });
-      const chk = await admin.rpc("admin_assert_parent", { p_parent: caller, p_child: null });
-      if (chk.error) return json(req, 403, { error: chk.error.message });
+      const chk = await admin.rpc("admin_can_add", { p_parent: caller, p_role: "parent" });
+      if (chk.error) return json(req, 403, { error: chk.error.message, hint: chk.error.hint });
       const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
       if (created.error || !created.data.user) return json(req, 400, { error: created.error?.message ?? "Fehler" });
       const reg = await admin.rpc("admin_register_member", {

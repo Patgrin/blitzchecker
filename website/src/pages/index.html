@@ -7,7 +7,7 @@
   "features": ["Lern-Timer mit Pausen und Foto-Nachweis", "Punkte für Lernzeit (Standard: 25 Punkte je 20 Minuten)", "Extra-Punkte für Noten 1 bis 3", "Belohnungs-Shop mit frei festlegbaren Belohnungen", "Optionales Taschengeld mit eigener Umrechnung", "Lern-Buddy Stormi mit Lernserie, Levels und Freischaltungen", "Prüfungstermine mit automatischem Lernplan", "Prüfliste und Freigabe für Eltern", "Push-Mitteilungen", "Offline-fähig, installierbar ohne App Store"],
   "faq": [
     ["Was ist Blitzchecker?", "Blitzchecker ist eine Lern- und Belohnungs-App für Familien. Kinder starten für jede Lerneinheit einen Timer, belegen sie mit einem Foto und reichen sie ein. Eltern prüfen und geben frei – dann gibt es Punkte. Die Punkte tauscht das Kind im Belohnungs-Shop gegen Belohnungen, die die Eltern festlegen, zum Beispiel Handyzeit, etwas Süßes oder einen Filmabend."],
-    ["Was kostet Blitzchecker?", "In der Startphase ist Blitzchecker kostenlos und werbefrei. Später kann ein kostenpflichtiges Plus-Angebot mit Zusatzfunktionen dazukommen. Darüber informieren wir rechtzeitig vorher – niemand wird ungefragt zahlungspflichtig, und Werbung gibt es auch dann nicht."],
+    ["Was kostet Blitzchecker?", "Die Gratis-Version ist dauerhaft kostenlos und werbefrei: ein Kind, Lern-Timer, Foto-Nachweis, Punkte für Lernzeit und Noten, Belohnungs-Shop, Lernserie und Stormi mit allen Ausrüstungen. Blitzchecker Plus kostet 3,99 € im Monat oder 29,99 € im Jahr und bringt mehrere Kinder, einen zweiten Elternteil, den Lernplan für Prüfungen mit Erinnerungen, Taschengeld-Auszahlung, Monatsübersicht und Export. Plus lässt sich 14 Tage kostenlos testen und ist jederzeit kündbar."],
     ["Muss ich Blitzchecker im App Store herunterladen?", "Nein. Blitzchecker ist eine Web-App (PWA): Du öffnest sie im Browser und installierst sie mit zwei Fingertipps auf dem Home-Bildschirm. Das funktioniert auf iPhone, iPad, Android-Handys und am PC oder Mac."],
     ["Wie viele Punkte gibt es fürs Lernen?", "Standardmäßig gibt es 25 Punkte für je 20 Minuten bestätigte Lernzeit. Angefangene Minuten gehen nicht verloren, sondern zählen beim nächsten Mal weiter. Eltern können die Regel jederzeit anpassen; bereits erreichte Punkte werden dadurch nie schlechter bewertet."],
     ["Kann mein Kind beim Lern-Timer schummeln?", "Schwer. Die Lernzeit wird aus Zeitpunkten berechnet, die der Server bestätigt, Pausen zählen nicht. Zu jeder Einheit gehört ein Foto oder eine kurze Beschreibung, und Punkte gibt es erst nach deiner Freigabe. Du kannst Fotos mit früheren vergleichen, nachfragen oder die Zeit mit Begründung korrigieren."],
@@ -21,7 +21,7 @@
       <h1 id="hero-titel">Lernen lohnt sich – <span class="hl">mit Blitzchecker</span></h1>
       <p class="lead">Dein Kind sammelt für <strong>Lernzeit und gute Noten Punkte</strong> und tauscht sie gegen Belohnungen, die ihr gemeinsam festlegt: Handyzeit, Süßes, ein Filmabend oder Taschengeld. Du prüfst mit einem Fingertipp und gibst frei. Stormi, der Lern-Buddy, feiert jeden Fortschritt mit.</p>
       <div class="btn-row">
-        <!-- PRÜFEN: Registrierung in Supabase muss offen sein. „Kostenlos starten“ bleibt auch bei einem späteren Plus-Angebot richtig, solange es einen kostenlosen Einstieg gibt. -->
+        <!-- PRÜFEN: Registrierung in Supabase muss offen sein. -->
         <a class="btn big" href="{{APP}}" data-app>Kostenlos starten
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="btn big white" href="#so-gehts">So funktioniert’s</a>
@@ -67,7 +67,7 @@
       <div><dt>Noten</dt><dd>Extra-Punkte für Note 1 bis 3</dd></div>
       <div><dt>Belohnungen</dt><dd>Frei festlegbar, Taschengeld optional</dd></div>
       <div><dt>Datenschutz</dt><dd>Ohne Werbung &amp; Tracking, Server in der EU</dd></div>
-      <div><dt>Preis</dt><dd>Kostenlos in der Startphase</dd></div>
+      <div><dt>Preis</dt><dd>Gratis-Version · Plus 3,99 €/Monat</dd></div>
     </dl>
   </div>
 </section>
@@ -276,6 +276,41 @@
       <li>🚫 Keine Werbung</li><li>🕵️ Kein Tracking</li><li>📍 Server in der EU</li><li>🔒 Private Fotos</li><li>👧 Kinderkonto ohne E-Mail</li>
     </ul>
     <p style="margin-top:2rem"><a class="btn white" href="/datenschutz/">Datenschutzerklärung lesen</a></p>
+  </div>
+</section>
+
+<section class="sec cream2" id="preise" aria-labelledby="preis-titel">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Preise</span>
+      <h2 id="preis-titel">Gratis starten. Plus, wenn ihr mehr braucht.</h2>
+      <p>Die Gratis-Version ist kein Testzugang, sondern die komplette App für ein Kind – ohne Werbung und ohne Zeitlimit.</p>
+    </div>
+    <!-- PRÜFEN: Preise müssen mit Paddle/RevenueCat übereinstimmen (Kleinunternehmer; Paddle verkauft als Merchant of Record, Preise inkl. USt.) -->
+    <div class="grid g2 pricing">
+      <div class="card price reveal">
+        <h3>Gratis</h3>
+        <p class="amount">0 €<small> für immer</small></p>
+        <ul class="ticks">
+          <li>1 Kind und 1 Elternteil</li><li>Lern-Timer mit Foto-Nachweis</li><li>Freigabe durch die Eltern</li>
+          <li>Punkte für Lernzeit und gute Noten</li><li>Belohnungs-Shop mit eigenen Belohnungen</li><li>Lernserie und Stormi mit allen Ausrüstungen</li>
+        </ul>
+        <a class="btn big white" href="{{APP}}" data-app>Kostenlos starten</a>
+      </div>
+      <div class="card price plus reveal">
+        <span class="price-tag">14 Tage kostenlos testen</span>
+        <h3>Plus</h3>
+        <p class="amount">3,99 €<small> / Monat</small></p>
+        <p class="alt">oder 29,99 € im Jahr (≈ 2,50 € / Monat)</p>
+        <ul class="ticks">
+          <li><strong>Alles aus Gratis</strong></li><li>Mehrere Kinder (Geschwister)</li><li>Zweiter Elternteil</li>
+          <li>Lernplan: Prüfungen eintragen, Vorbereitung automatisch, Erinnerungen</li><li>Taschengeld-Auszahlung mit eigener Umrechnung</li>
+          <li>Monatsübersicht, CSV-Export, Foto-Vergleich</li>
+        </ul>
+        <a class="btn big petrol" href="{{APP}}" data-app>Starten &amp; Plus in der App wählen</a>
+      </div>
+    </div>
+    <p class="center small" style="margin-top:1.5rem">Preise inkl. USt. Jederzeit kündbar. Bezahlung über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). <a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></p>
   </div>
 </section>
 

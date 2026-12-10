@@ -29,13 +29,22 @@ export async function rpc(c, fn, args = {}) {
   return data;
 }
 
+/** Plus-Status einer Familie direkt setzen (wie die Edge Function „billing“) */
+export async function setPlus(familyId, { forever = false, active = false, expiresAt = null } = {}) {
+  await db().query(`insert into family_plus (family_id, forever, active, expires_at) values ($1, $2, $3, $4)
+                    on conflict (family_id) do update set forever = $2, active = $3, expires_at = $4, updated_at = now()`,
+  [familyId, forever, active, expiresAt]);
+}
+
 /** Neue Familie mit Elternteil und Kind */
-export async function makeFamily(tag = 'f', { exams = true } = {}) {
+export async function makeFamily(tag = 'f', { exams = true, plus = true } = {}) {
   const parent = client();
   const email = `p_${tag}_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.com`;
   const su = await parent.auth.signUp({ email, password: 'Passwort-123' });
   if (su.error) throw su.error;
   const fam = await rpc(parent, 'create_family', { p_family_name: 'Familie ' + tag, p_display_name: 'Mama' });
+  // Die meisten Tests prüfen Plus-Funktionen (Lernplan, Taschengeld, Geschwister) → standardmäßig Plus
+  if (plus) await setPlus(fam.family.id, { forever: true });
   const username = `k${tag}${Date.now() % 1e8}${Math.floor(Math.random() * 1000)}`.toLowerCase().slice(0, 24);
   const res = await parent.functions.invoke('family-admin', { body: { action: 'create_child', username, display_name: 'Max', password: 'Kind-Passwort-1' } });
   if (res.error) { const body = await res.error.context?.text?.(); throw new Error('create_child: ' + res.error.message + ' ' + body); }

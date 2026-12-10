@@ -8,6 +8,7 @@ import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, p
 import { calendarView, examPage } from './child.js';
 import { pushCard } from '../push.js';
 import { startTour } from '../tour.js';
+import { isPlus, requirePlus, plusBadge, plusCard, plusDialog } from '../plus.js';
 
 const fam = () => state.family;
 
@@ -70,11 +71,12 @@ function sessionReviewCard(s, photos, reload) {
     compare,
     h('div', { class: 'row wrap end' },
       h('button', { class: 'btn ghost small', onclick: async () => {
+        if (!requirePlus('Den Foto-Vergleich mit früheren Einheiten gibt es mit Plus.')) return;
         const prev = await rows(sb.from('sessions').select('*').eq('child_id', s.child_id).eq('subject_id', s.subject_id).eq('status', 'approved').neq('id', s.id).order('learn_date', { ascending: false }).limit(3));
         const pp = prev.length ? await rows(sb.from('photos').select('*').in('session_id', prev.map((x) => x.id)).is('deleted_at', null)) : [];
         compare.replaceChildren(h('div', { class: 'compare' }, h('h4', null, 'Frühere Einheiten im selben Fach'),
           prev.length ? prev.map((x) => h('div', null, sessionSummary(x), photoStrip(pp.filter((p) => p.session_id === x.id), { compareHint: false }))) : empty('Keine früheren Einheiten.')));
-      } }, 'Mit früheren vergleichen'),
+      } }, 'Mit früheren vergleichen', isPlus() ? null : plusBadge()),
       action('Rückfrage', async () => {
         const m = await promptDialog('Rückfrage stellen', { label: 'Was soll ergänzt werden?', ok: 'Senden' });
         if (!m) return;
@@ -249,6 +251,11 @@ export async function parentPayouts(view) {
 /** Taschengeld ein/aus und Umrechnung Punkte → Euro (nur Eltern sehen Euro, und nur beim Auszahlen). */
 function payoutSettingsCard() {
   const f = fam();
+  if (!isPlus()) {
+    return h('section', { class: 'card' }, h('h2', null, '💶 Taschengeld ', plusBadge()),
+      h('p', { class: 'muted small' }, 'Punkte werden im Belohnungs-Shop eingelöst. Mit Plus kann das Kind sie zusätzlich als Taschengeld anfragen – mit eurer eigenen Umrechnung.'),
+      h('button', { class: 'btn secondary', onclick: () => plusDialog('Taschengeld-Auszahlungen gibt es mit Plus.') }, 'Mit Plus freischalten'));
+  }
   const on = h('input', { type: 'checkbox', checked: f.payout_enabled !== false });
   const ppe = h('input', { type: 'number', min: 1, step: 1, value: f.points_per_euro ?? 100 });
   const min = h('input', { type: 'number', min: 1, step: 1, value: f.payout_min });
@@ -392,8 +399,8 @@ export async function parentLedger(view) {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn primary', onclick: bonus }, '🎁 Bonus'),
       h('button', { class: 'btn secondary', onclick: manual }, '➕ Lernzeit nachtragen'),
-      h('button', { class: 'btn ghost', onclick: exportLedger }, '⬇ Buchungsjournal (CSV)'),
-      h('button', { class: 'btn ghost', onclick: () => exportSessions().catch(showError) }, '⬇ Lernverlauf (CSV)')),
+      h('button', { class: 'btn ghost', onclick: () => requirePlus('Der CSV-Export gehört zu Plus.') && exportLedger() }, '⬇ Buchungsjournal (CSV)', isPlus() ? null : plusBadge()),
+      h('button', { class: 'btn ghost', onclick: () => requirePlus('Der CSV-Export gehört zu Plus.') && exportSessions().catch(showError) }, '⬇ Lernverlauf (CSV)', isPlus() ? null : plusBadge())),
     h('div', { class: 'list' }, ledger.map((l) => h('div', { class: 'item' },
       h('div', { class: 'grow' }, h('b', null, `#${l.id} ${LEDGER_LABEL[l.kind]}`), h('div', { class: 'muted small' }, fmtDateTime(l.created_at), l.reason ? ` · ${l.reason}` : '', l.reverses ? ` · berichtigt #${l.reverses}` : '')),
       h('div', { class: 'right' }, h('b', null, `${l.points > 0 ? '+' : ''}${fmtPoints(l.points)}`), h('small', { class: 'muted' }, `Saldo ${fmtPoints(l.balance_after)}`),
@@ -446,7 +453,7 @@ export async function parentCalendar(view) {
   const child = selectedChild();
   const inner = h('div');
   view.replaceChildren(h('div', { class: 'row between' }, h('h1', null, 'Termine'),
-    action('+ Neuer Termin', async () => { const e = await editExamDialog(null, child); if (e) { toast('Gespeichert', 'ok'); go(`#/termin/${e.id}`); } }, 'btn primary')),
+    action(['+ Neuer Termin', isPlus() ? null : plusBadge()], async () => { if (!requirePlus('Den Lernplan mit Prüfungsterminen gibt es mit Plus: Blitzchecker plant die Vorbereitung automatisch und erinnert rechtzeitig.')) return; const e = await editExamDialog(null, child); if (e) { toast('Gespeichert', 'ok'); go(`#/termin/${e.id}`); } }, 'btn primary')),
   childPicker(() => parentCalendar(view)), inner);
   await calendarView(inner, { parent: true, childId: child });
 }
@@ -467,6 +474,13 @@ export async function parentOverview(view) {
   const y = +(q.get('y') ?? now.slice(0, 4)), m = +(q.get('m') ?? now.slice(5, 7));
   const prev = m === 1 ? [y - 1, 12] : [y, m - 1], next = m === 12 ? [y + 1, 1] : [y, m + 1];
   const child = selectedChild();
+  if (!isPlus()) {
+    view.replaceChildren(h('h1', null, 'Übersicht'), h('section', { class: 'card plus-teaser' },
+      h('h2', null, '📊 Monatsübersicht ', plusBadge()),
+      h('p', null, 'Lernzeit je Tag, Vorbereitung je Prüfung, verdiente und eingelöste Punkte pro Monat – auf einen Blick für jedes Kind.'),
+      h('button', { class: 'btn primary', onclick: () => plusDialog('Die Monatsübersicht gehört zu Plus.') }, 'Plus ansehen')));
+    return;
+  }
   const from = `${y}-${String(m).padStart(2, '0')}-01`;
   const to = addDays(`${next[0]}-${String(next[1]).padStart(2, '0')}-01`, -1);
   const [mo, days, exams, sess] = await Promise.all([
@@ -518,6 +532,7 @@ export async function parentAdmin(view, { onLogout }) {
   const f = fam();
 
   const addChild = async () => {
+    if (children().length >= 1 && !requirePlus('Weitere Kinder gibt es mit Plus – jedes mit eigenem Konto, eigenen Punkten und eigenem Stormi.')) return;
     const r = await modal((close) => {
       const name = h('input', { maxlength: 40, placeholder: 'Vorname' });
       const user = h('input', { maxlength: 24, placeholder: 'z. B. max', autocapitalize: 'none', autocomplete: 'off' });
@@ -542,6 +557,7 @@ export async function parentAdmin(view, { onLogout }) {
     await adminAction({ action: 'reset_child_password', child_id: k.user_id, password: pw }).then(() => toast('Passwort geändert', 'ok')).catch(showError);
   };
   const addParent = async () => {
+    if (!requirePlus('Einen zweiten Elternteil gibt es mit Plus.')) return;
     const r = await modal((close) => {
       const name = h('input', { maxlength: 40 }); const email = h('input', { type: 'email' }); const pw = h('input', { type: 'text', minlength: 8 });
       return h('div', null, h('h3', null, 'Weiteren Elternteil hinzufügen'), field('Name', name), field('E-Mail', email), field('Startpasswort', pw, 'Bitte nach der ersten Anmeldung ändern.'),
@@ -578,14 +594,15 @@ export async function parentAdmin(view, { onLogout }) {
 
   view.replaceChildren(
     h('h1', null, 'Verwaltung'),
+    plusCard(),
     h('section', { class: 'card' }, h('h2', null, 'Kinder'),
       h('div', { class: 'list' }, children().map((k) => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', null, k.display_name), h('div', { class: 'muted small' }, `Benutzername: ${k.username}`)),
         h('button', { class: 'btn ghost small', onclick: () => resetPw(k) }, 'Passwort ändern')))),
-      h('button', { class: 'btn primary', onclick: addChild }, '+ Kinderkonto anlegen'),
-      h('p', { class: 'muted small' }, 'Prüfungstermine trägst du unter 📅 Termine ein.')),
+      h('button', { class: 'btn primary', onclick: addChild }, '+ Kinderkonto anlegen', children().length >= 1 && !isPlus() ? plusBadge() : null),
+      h('p', { class: 'muted small' }, isPlus() ? 'Prüfungstermine trägst du unter 📅 Termine ein.' : 'Ein Kind ist in der Gratis-Version enthalten. Geschwister und den Lernplan gibt es mit Plus.')),
     h('section', { class: 'card' }, h('h2', null, 'Eltern'),
       h('div', { class: 'list' }, state.members.filter((m) => m.role === 'parent').map((p) => h('div', { class: 'item' }, h('b', null, p.display_name)))),
-      h('button', { class: 'btn ghost', onclick: addParent }, '+ Elternteil hinzufügen')),
+      h('button', { class: 'btn ghost', onclick: addParent }, '+ Elternteil hinzufügen', isPlus() ? null : plusBadge())),
     h('section', { class: 'card' }, h('h2', null, 'Fächer'),
       h('div', { class: 'chips' }, state.subjects.map((s) => h('button', { class: `subj ${s.archived ? 'archived' : ''}`, style: { '--c': s.color }, onclick: () => editSubject(s) }, h('b', null, s.code), h('small', null, s.name)))),
       h('button', { class: 'btn ghost', onclick: () => editSubject(null) }, '+ Fach')),

@@ -1,10 +1,10 @@
 // Service Worker: App-Dateien offline verfügbar, Updates „Netzwerk zuerst“.
 // Daten (Supabase) werden nie zwischengespeichert. Laufende Lerneinheiten liegen in IndexedDB und
 // überstehen daher jedes Update. Bei Änderungen VERSION erhöhen (räumt alte Caches auf).
-const VERSION = 'lernheld-1.8.0';
+const VERSION = 'lernheld-1.9.0';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './js/app.js', './js/api.js', './js/push.js', './js/tour.js', './js/buddy.js', './js/brand.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
+  './js/app.js', './js/api.js', './js/push.js', './js/plus.js', './js/tour.js', './js/buddy.js', './js/brand.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
   './js/lib/dates.js', './js/lib/points.js', './js/lib/timer.js', './js/lib/plan.js',
   './js/views/common.js', './js/views/child.js', './js/views/parent.js', './js/views/proofs.js',
   './js/vendor/supabase.js',

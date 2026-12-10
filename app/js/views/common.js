@@ -5,7 +5,7 @@ import { STATUS_LABEL, FLAG_LABEL, KIND_LABEL, euro, fmtPoints, duration } from 
 import { fmtDate } from '../lib/dates.js';
 
 export const state = {
-  me: null, family: null, subjects: [], members: [], rule: null,
+  me: null, family: null, plus: null, subjects: [], members: [], rule: null,
 };
 
 export function subjectById(id) { return state.subjects.find((s) => s.id === id); }

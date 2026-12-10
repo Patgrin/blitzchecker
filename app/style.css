@@ -339,3 +339,26 @@ input[type=color] { padding: .2rem; height: 46px; }
 }
 .login-side .tabs button { white-space: nowrap; flex: 1 1 auto; }
 @media (max-width: 420px) { .login-side .tabs button { font-size: .78rem; padding: .6rem .35rem; } .login-side .login { padding: 1.1rem 1rem 1.2rem; } }
+
+/* Blitzchecker Plus */
+.plus-badge { display: inline-block; font-family: var(--font-d); font-weight: 700; font-size: .7rem; letter-spacing: .03em; text-transform: uppercase;
+  background: var(--yellow); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 99px; padding: .05rem .45rem; margin-left: .35rem; vertical-align: middle; line-height: 1.4; }
+.plus-badge.big { font-size: .85rem; padding: .15rem .65rem; margin: 0; box-shadow: 2px 2px 0 var(--ink); }
+.plus-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+.plus-head h2, .plus-head h3 { margin: 0; }
+.plus-card { border: 2px solid var(--ink); box-shadow: var(--pop); background: linear-gradient(160deg, #fff, var(--soft2)); }
+.plus-card.on { background: linear-gradient(160deg, #fff, var(--soft)); }
+.plus-list { list-style: none; padding: 0; margin: .6rem 0 1rem; display: grid; gap: .55rem; }
+.plus-list li { display: flex; gap: .7rem; align-items: flex-start; }
+.plus-list .ico { font-size: 1.4rem; line-height: 1.2; width: 2rem; text-align: center; flex: none; }
+.plus-list b { display: block; } .plus-list small { color: var(--muted); }
+.plus-reason { background: var(--soft); border-radius: 12px; padding: .6rem .8rem; font-weight: 600; }
+.plus-packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin: .8rem 0; }
+.plus-pkg { position: relative; appearance: none; font: inherit; cursor: pointer; text-align: center; background: #fff; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 16px; padding: 1.1rem .8rem .9rem; display: flex; flex-direction: column; gap: .25rem; align-items: center; box-shadow: var(--pop); }
+.plus-pkg:active { transform: translate(2px, 2px); box-shadow: none; }
+.plus-pkg.best { background: var(--soft2); }
+.plus-pkg .plus-price { font-family: var(--font-d); font-size: 1.7rem; font-weight: 700; }
+.plus-pkg small { color: var(--muted); }
+.plus-tag { position: absolute; top: -.7rem; background: var(--pri); color: #fff; border-radius: 99px; font-size: .72rem; font-weight: 700; padding: .1rem .6rem; }
+.plus-teaser { text-align: center; }

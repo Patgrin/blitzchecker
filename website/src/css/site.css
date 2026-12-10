@@ -279,3 +279,18 @@ ol.steps { list-style: none; padding: 0; margin: 2.5rem 0 0; }
 .story blockquote p { margin: 0 0 1rem; }
 .story cite { font-style: normal; font-weight: 700; display: block; margin-bottom: 1.2rem; }
 @media (max-width: 720px) { .story { grid-template-columns: 1fr; text-align: center; } .story img { margin: 0 auto; width: 150px; } }
+
+/* Preise */
+.pricing { max-width: 920px; margin: 0 auto; align-items: stretch; }
+.price { position: relative; display: flex; flex-direction: column; }
+.price h3 { font-size: 1.5rem; }
+.price .amount { font-family: var(--font-d); font-weight: 700; font-size: 2.8rem; line-height: 1; margin: .2rem 0 .3rem; }
+.price .amount small { font-size: 1rem; font-weight: 500; color: var(--muted, #4a5568); }
+.price .alt { margin: 0 0 .6rem; font-weight: 600; }
+.price .ticks { list-style: none; padding: 0; margin: 1rem 0 1.6rem; flex: 1; }
+.price .ticks li { padding-left: 1.8rem; position: relative; margin: .55rem 0; }
+.price .ticks li::before { content: ''; position: absolute; left: 0; top: .15em; width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 2px solid var(--ink);
+  background: var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4 8-9' fill='none' stroke='%23091125' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; }
+.price .btn { align-self: flex-start; }
+.price.plus { background: var(--yellow-l); }
+.price-tag { position: absolute; top: -1rem; right: 1.4rem; background: var(--petrol); color: #fff; border: var(--line); border-radius: 99px; padding: .25rem .9rem; font-family: var(--font-d); font-weight: 600; font-size: .9rem; }

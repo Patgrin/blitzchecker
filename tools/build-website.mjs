@@ -44,7 +44,7 @@ const v = (rel) => `/${rel}?v=${hashes[rel]}`;
 
 // Gemeinsame Bausteine
 const NAV = [
-  ['/#funktionen', 'Funktionen'], ['/#so-gehts', 'So geht’s'], ['/ratgeber/', 'Ratgeber'], ['/faq/', 'FAQ'], ['/kontakt/', 'Kontakt'],
+  ['/#funktionen', 'Funktionen'], ['/#so-gehts', 'So geht’s'], ['/ratgeber/', 'Ratgeber'], ['/#preise', 'Preise'], ['/faq/', 'FAQ'], ['/kontakt/', 'Kontakt'],
 ];
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#091125" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const header = (path) => `
@@ -69,7 +69,7 @@ const footer = () => `
       <li><a href="/ratgeber/">Ratgeber</a></li><li><a href="/ratgeber/belohnungssystem-lernen/">Belohnungssystem fürs Lernen</a></li>
       <li><a href="/ratgeber/handyzeit-als-belohnung/">Handyzeit als Belohnung</a></li><li><a href="/faq/">Häufige Fragen</a></li></ul></div>
     <div><h2>Über uns</h2><ul>
-      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li></ul></div>
+      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li><li><a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></li></ul></div>
   </div>
   <div class="foot-bottom"><span>© {{YEAR}} Grinity e.U. · Schwanenstadt, Österreich</span><span>Ohne Werbung · Ohne Tracking · Server in der EU</span></div>
 </div></footer>`;
@@ -92,7 +92,9 @@ function jsonLd(meta, path) {
       description: meta.appDescription, image: `${SITE}/img/og.png`,
       screenshot: ['kind-start', 'kind-shop', 'eltern-pruefen'].map((n) => `${SITE}/img/screens/${n}.webp`),
       featureList: meta.features,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, // PRÜFEN: nur solange die App kostenlos ist
+      offers: [{ '@type': 'Offer', name: 'Gratis', price: '0', priceCurrency: 'EUR' },
+        { '@type': 'Offer', name: 'Plus (monatlich)', price: '3.99', priceCurrency: 'EUR' },
+        { '@type': 'Offer', name: 'Plus (jährlich)', price: '29.99', priceCurrency: 'EUR' }], // PRÜFEN: mit Paddle-Preisen abgleichen
       publisher: { '@id': `${SITE}/#org` } });
     else if (s === 'faq') graph.push({ '@type': 'FAQPage', mainEntity: meta.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
     else if (s === 'article') graph.push({ '@type': 'Article', headline: meta.h1 ?? meta.title, description: meta.description, inLanguage: 'de',

@@ -10,6 +10,7 @@ export default {
   supabaseKey: '${s.ANON_KEY}',
   childEmailDomain: 'kinder.lernheld.invalid',
   vapidPublicKey: '${push.VAPID_PUBLIC_KEY ?? ''}',
+  revenuecatKey: '${process.env.REVENUECAT_WEB_KEY ?? ''}',
 };
 `);
 console.log('app/js/config.js geschrieben für', s.API_URL.replace('127.0.0.1', host));

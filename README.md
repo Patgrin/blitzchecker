@@ -80,7 +80,30 @@ Rückfrage, Ablehnung, Bonus, Nachtrag und Auszahlung sowie einmal täglich zur 
 ist, die Vorbereitung beginnt oder Lernaufgaben anstehen. Nie an den Auslöser selbst. Einschalten pro Gerät unter
 💰 Konto bzw. ⚙️ Mehr → 🔔 Mitteilungen. iPhone/iPad: nur in der installierten App (Home-Bildschirm), ab iOS 16.4.
 
-### 4. Erste Schritte in der App
+### 4. Blitzchecker Plus (Bezahlung)
+Freemium: Gratis = 1 Kind, 1 Elternteil, Timer, Nachweise, Punkte, Noten, Shop, Stormi. Plus = weitere Kinder und
+Elternteile, Lernplan mit Erinnerungen, Taschengeld, Monatsübersicht/CSV, Foto-Vergleich. Der Server prüft das selbst
+(`lh_private.has_plus`, Tabelle `family_plus`); ohne Plus pausieren zusätzliche Konten, gelöscht wird nichts.
+Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind dauerhaft Plus (`forever`).
+
+1. **Paddle** (Billing, Sandbox und Live getrennt): Produkt „Blitzchecker Plus“ mit Preisen 3,99 €/Monat und
+   29,99 €/Jahr (inkl. USt., 14 Tage Test), Domains `blitzchecker.grinity.eu` und `pay.rev.cat` freigeben,
+   Abandoned-Cart-Mails aus, API-Schlüssel (läuft nie ab) mit den Rechten laut RevenueCat-Anleitung.
+2. **RevenueCat**: Projekt → Web → Paddle verbinden, Produkte importieren, Entitlement **`plus`** anlegen und
+   beide Produkte zuordnen, Offering „default“ mit Paketen `$rc_monthly` und `$rc_annual`.
+   Webhook auf `https://<projekt>.supabase.co/functions/v1/billing` mit Authorization-Wert `Bearer <RC_WEBHOOK_AUTH>`.
+3. Secrets und Funktionen:
+   ```
+   npx supabase secrets set RC_SECRET_API_KEY=sk_… RC_WEBHOOK_AUTH=<zufällig>
+   npx supabase functions deploy billing --no-verify-jwt
+   npx supabase functions deploy family-admin --no-verify-jwt
+   ```
+4. GitHub-Variable `REVENUECAT_WEB_KEY` (öffentlicher Web-Billing-Schlüssel `rcb_…`) setzen und neu veröffentlichen.
+   Ohne Variable zeigt die App „Plus – bald verfügbar“.
+5. Familie manuell freischalten: `update family_plus set forever = true where family_id = '…';`
+   (bzw. `insert … on conflict`).
+
+### 5. Erste Schritte in der App
 1. Seite öffnen → **Neu einrichten** → Eltern-E-Mail + Passwort → Familie benennen.
 2. **Mehr → Kinderkonto anlegen** (Name, Benutzername, Passwort). Neue Familien starten ohne Prüfungstermine;
    die nächsten Schularbeiten und Tests unter **📅 Termine** eintragen.

@@ -10,12 +10,15 @@ import { syncPush, detachPush } from './push.js';
 import { maybeStartTour } from './tour.js';
 import { BRAND } from './brand.js';
 import { buddySvg } from './buddy.js';
+import { applyPlus, plusDialog, pausedView } from './plus.js';
 
 export const APP_VERSION = '1.1.0';
 const root = document.getElementById('app');
 let cleanup = null;
 
 // ---------------------------------------------------------------------------
+window.addEventListener('plus-needed', (e) => plusDialog(e.detail));
+
 async function boot() {
   registerSW();
   const { data: { session } } = await sb.auth.getSession();
@@ -28,7 +31,8 @@ async function boot() {
     if (session.user.email?.endsWith('.invalid')) { toast('Dieses Kinderkonto ist keiner Familie zugeordnet.', 'error'); return logout(); }
     return showFamilySetup();
   }
-  state.me = who.member; state.family = who.family;
+  state.me = who.member; state.family = who.family; applyPlus(who);
+  if (state.plus.member_active === false) { root.replaceChildren(pausedView(logout)); return; }
   try { await loadBase(); await kvSet(`base:${uid}`, { s: state.subjects, m: state.members, r: state.rule }); }
   catch (e) {
     const b = await kvGet(`base:${uid}`);

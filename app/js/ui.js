@@ -42,6 +42,7 @@ export function toast(msg, type = 'info', ms = 3500) {
 
 export function showError(e) {
   console.error(e);
+  if (e?.hint === 'PLUS') { window.dispatchEvent(new CustomEvent('plus-needed', { detail: e.message })); return; }
   toast(e?.message || String(e), 'error', 5000);
 }
 
