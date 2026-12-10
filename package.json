@@ -15,7 +15,8 @@
     "website:build": "node tools/build-website.mjs",
     "website:serve": "node tools/build-website.mjs --serve",
     "website:deploy": "node tools/deploy-website.mjs",
-    "website:shots": "node tools/website-shots.mjs && node tools/website-stormi.mjs && node tools/website-assets.mjs"
+    "website:shots": "node tools/website-shots.mjs && node tools/website-stormi.mjs && node tools/website-assets.mjs",
+    "test:responsive": "node tools/responsive.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",
@@ -23,6 +24,7 @@
     "@revenuecat/purchases-js": "^1.82.0",
     "@supabase/supabase-js": "^2.120.0",
     "pg": "^8.23.1",
+    "playwright-core": "^1.63.0",
     "puppeteer-core": "^26.1.0",
     "supabase": "^3.5.0"
   },

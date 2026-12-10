@@ -21,7 +21,8 @@ export const plusReady = () => !!cfg.revenuecatKey;
 
 /** Plus-Status aus whoami übernehmen. Ohne Plus gilt Taschengeld als ausgeschaltet. */
 export function applyPlus(who) {
-  state.plus = who?.plus ?? { active: false, member_active: true };
+  // Server ohne Plus-Migration kennt keine Grenzen → alles freigeschaltet lassen (sicher bei App-vor-DB-Deploy)
+  state.plus = who?.plus ?? { active: true, forever: true, member_active: true };
   if (state.family && !state.plus.active) state.family.payout_enabled = false;
 }
 

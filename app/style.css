@@ -208,7 +208,8 @@ input[type=color] { padding: .2rem; height: 46px; }
 .tbl { width: 100%; border-collapse: collapse; margin: .5rem 0; font-size: .9rem; }
 .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: .35rem .3rem; text-align: center; }
 .tbl td:first-child, .tbl th:first-child { text-align: left; }
-.tbl input.num { padding: .35rem; text-align: right; min-width: 70px; }
+.tbl input.num { padding: .35rem; text-align: right; width: 100%; min-width: 3.2rem; }
+@media (max-width: 420px) { .tbl { font-size: .8rem; } .tbl th, .tbl td { padding: .3rem .15rem; } .tbl input.num { padding: .3rem .25rem; font-size: .9rem; } }
 .rules p { margin: .4rem 0; }
 .install summary { font-weight: 700; cursor: pointer; }
 .install ol { padding-left: 1.2rem; }
@@ -276,8 +277,8 @@ input[type=color] { padding: .2rem; height: 46px; }
 .hero .buddy-says { margin: .2rem 0 .4rem; }
 .streak-chip { display: inline-flex; align-items: center; gap: .25rem; background: rgba(255, 255, 255, .2); border-radius: 999px; padding: .15rem .6rem; font-weight: 700; font-size: .85rem; }
 .streak-chip.cold { opacity: .75; }
-.week-dots { display: flex; gap: 4px; margin-top: .35rem; }
-.week-dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .18); display: grid; place-items: center; font-style: normal; font-size: .68rem; font-weight: 700; }
+.week-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: .35rem; }
+.week-dots i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .18); display: grid; place-items: center; font-style: normal; font-size: .68rem; font-weight: 700; }
 .week-dots i.on { background: var(--yellow); color: var(--ink); }
 .week-dots i.today { outline: 2px solid #fff; }
 .celebrate { text-align: center; position: relative; overflow: hidden; padding-top: .5rem; }
@@ -362,3 +363,23 @@ input[type=color] { padding: .2rem; height: 46px; }
 .plus-pkg small { color: var(--muted); }
 .plus-tag { position: absolute; top: -.7rem; background: var(--pri); color: #fff; border-radius: 99px; font-size: .72rem; font-weight: 700; padding: .1rem .6rem; }
 .plus-teaser { text-align: center; }
+
+/* Responsive: nichts darf seitlich herausragen (iPhone SE 320px bis Desktop) */
+input, select, textarea { min-width: 0; max-width: 100%; }
+/* iOS Safari: Datums-/Zeitfelder haben eine eigene Mindestbreite und zentrierten Text → ragten aus der Karte */
+input[type=date], input[type=time], input[type=datetime-local], input[type=month] { -webkit-appearance: none; appearance: none; display: block; min-height: 3rem; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.field, .field > * { min-width: 0; }
+.tabbar a { min-width: 0; }
+.hero-top > * { min-width: 0; }
+@media (max-width: 360px) {
+  .view { padding-left: .7rem; padding-right: .7rem; }
+  .tabbar { padding-left: 0; padding-right: 0; }
+  .tabbar a { font-size: .62rem; letter-spacing: -.01em; }
+  .tabbar a .ico { font-size: 1.2rem; }
+  .wallet { min-width: 0; padding: .5rem .6rem; }
+  .wallet .big { font-size: 1.7rem; }
+  .hello { font-size: 1.25rem; }
+  .week-dots { gap: 1px; flex-wrap: nowrap; } .week-dots i { width: 17px; height: 17px; font-size: .55rem; }
+  .hero-top { gap: .6rem; }
+}

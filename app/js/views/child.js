@@ -143,9 +143,9 @@ async function celebrateNews(ov) {
     await celebrate(member, { title: `Level ${ov.level}! 🎉`, text: fresh.length ? `Neu für ${buddyName(member)}: ${fresh.map((i) => i.label).join(', ')}. Schau unter 💰 Konto vorbei!` : 'Du wirst immer besser!' });
   } else if (ov.lifetime_points > seen.points) {
     await celebrate(member, { title: `+${fmtPoints(ov.lifetime_points - seen.points)} Punkte!`, text: 'Deine Eltern haben deine Leistung bestätigt. Weiter so!', mood: 'proud' });
-    if (fresh.length) await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto anziehen!` });
+    if (fresh.length) await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto gleich ausprobieren!` });
   } else if (fresh.length) {
-    await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto anziehen!` });
+    await celebrate(member, { title: 'Neu freigeschaltet!', text: `${fresh.map((i) => i.label).join(', ')} für ${buddyName(member)}. Unter 💰 Konto gleich ausprobieren!` });
   }
 }
 

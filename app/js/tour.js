@@ -30,9 +30,9 @@ const CHILD = [
   { icon: '🔥', mood: 'cheer', title: '5. Deine Lernserie',
     text: 'Lernst du an einem Tag mindestens 5 Minuten, wächst deine Lernserie. Einen freien Tag pro Woche verzeiht dir ein Joker 🃏. Mit Serien und Levels schaltest du neue Sachen für mich frei – Brille, Umhang, Krone …' },
   { icon: '🏆', mood: 'proud', title: '6. Noten eintragen',
-    text: 'Hast du eine Schularbeit oder einen Test zurückbekommen? Unter 🏆 Leistungen einträgst du die Note mit Foto. Für Note 1 bis 3 gibt es Extra-Punkte.' },
+    text: 'Hast du eine Schularbeit oder einen Test zurückbekommen? Unter 🏆 Leistungen trägst du die Note mit Foto ein. Für Note 1 bis 3 gibt es Extra-Punkte.' },
   { icon: '🎁', mood: 'cheer', title: '7. Punkte einlösen',
-    text: 'Im 🎁 Shop tauschst du Punkte gegen Belohnungen, die deine Eltern festlegen – z. B. Handyzeit oder etwas Süßes. Unter 💰 Konto kannst du mich anziehen, ein Sparziel festlegen und Mitteilungen 🔔 einschalten.' },
+    text: 'Im 🎁 Shop tauschst du Punkte gegen Belohnungen, die deine Eltern festlegen – z. B. Handyzeit oder etwas Süßes. Unter 💰 Konto kannst du mir Farbe und Ausrüstung aussuchen, ein Sparziel festlegen und Mitteilungen 🔔 einschalten.' },
 ];
 
 const PARENT = [
