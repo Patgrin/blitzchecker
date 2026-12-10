@@ -9,6 +9,7 @@ import * as parent from './views/parent.js';
 import { syncPush, detachPush } from './push.js';
 import { maybeStartTour } from './tour.js';
 import { BRAND } from './brand.js';
+import { buddySvg } from './buddy.js';
 
 export const APP_VERSION = '1.1.0';
 const root = document.getElementById('app');
@@ -84,10 +85,28 @@ function showLogin() {
           location.reload();
         }, 'btn primary big', { type: 'submit' }));
     }
-    box.replaceChildren(h('div', { class: 'logo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('h1', null, BRAND.app)), tabs, form);
+    box.replaceChildren(h('h2', null, mode === 'child' ? 'Hallo! Melde dich an.' : mode === 'parent' ? 'Anmelden als Elternteil' : 'Familie neu einrichten'), tabs, form);
   };
   render();
-  root.replaceChildren(h('main', { class: 'center-page' }, box, installHelp()));
+  const site = 'https://blitzchecker.com';
+  root.replaceChildren(h('main', { class: 'login-page' },
+    h('section', { class: 'login-intro' },
+      h('div', { class: 'login-brand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 44, height: 44 }), h('span', null, 'Blitz', h('b', null, 'checker'))),
+      h('div', { class: 'login-hero' },
+        buddySvg({ mood: 'cheer', size: 170 }),
+        h('div', null,
+          h('p', { class: 'login-slogan' }, 'Lernen lohnt sich.'),
+          h('p', { class: 'login-lead' }, `Lernzeit sammeln, Punkte holen, Belohnungen einlösen – mit ${BRAND.buddy}, deinem Lern-Buddy.`))),
+      h('ul', { class: 'login-points' },
+        h('li', null, '⏱️ Lernzeit mit dem Timer erfassen'),
+        h('li', null, '🏆 Extra-Punkte für gute Noten'),
+        h('li', null, '🎁 Punkte gegen Belohnungen tauschen'))),
+    h('section', { class: 'login-side' }, box, installHelp(),
+      h('nav', { class: 'login-links' },
+        h('a', { href: site + '/', target: '_blank', rel: 'noopener' }, 'Was ist Blitzchecker?'),
+        h('a', { href: site + '/faq/', target: '_blank', rel: 'noopener' }, 'Hilfe'),
+        h('a', { href: site + '/impressum/', target: '_blank', rel: 'noopener' }, 'Impressum'),
+        h('a', { href: site + '/datenschutz/', target: '_blank', rel: 'noopener' }, 'Datenschutz')))));
 }
 
 function showFamilySetup() {
