@@ -1,5 +1,5 @@
 // Kinderansicht: Start/Timer, Termine, Verlauf, Leistungen, Konto.
-import { h, action, go, query, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog } from '../ui.js';
+import { h, action, go, query, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, plain } from '../ui.js';
 import { call, rows, sb, serverNow } from '../api.js';
 import { kvGet, kvSet } from '../store.js';
 import { getActive, startSession, sessionEvent, onSessionChange, flush, refreshFromServer, syncErrors, clearSyncErrors, pendingOps, dropLocal } from '../session.js';
@@ -748,9 +748,9 @@ export async function childShop(view) {
   const member = { ...state.me, buddy: ov.buddy };
   const open = wishes.filter((w) => w.status === 'requested');
   const redeem = async (r) => {
-    if (!(await confirmDialog(`${r.emoji} ${r.title} für ${fmtPoints(r.cost_points)} Punkte einlösen? Deine Eltern bekommen Bescheid und bestätigen, wenn du es bekommen hast.`, { ok: 'Einlösen' }))) return;
+    if (!(await confirmDialog(plain(`${r.emoji} ${r.title} für ${fmtPoints(r.cost_points)} Punkte einlösen? Deine Eltern bekommen Bescheid und bestätigen, wenn du es bekommen hast.`), { ok: 'Einlösen' }))) return;
     await call('reward_redeem', { p_id: crypto.randomUUID(), p_reward: r.id });
-    await celebrate(member, { title: 'Wunsch abgeschickt!', text: `${r.emoji} ${r.title} – deine Eltern melden sich.`, mood: 'cheer', button: 'Super!' });
+    await celebrate(member, { title: 'Wunsch abgeschickt!', text: plain(`${r.emoji} ${r.title} – deine Eltern melden sich.`), mood: 'cheer', button: 'Super!' });
     childShop(view);
   };
   view.replaceChildren(
@@ -759,12 +759,12 @@ export async function childShop(view) {
       buddySays(member, rewards.length ? `Du hast ${fmtPoints(ov.available)} Punkte. Worauf sparst du?` : 'Deine Eltern haben noch keine Belohnungen eingetragen. Frag sie doch mal!', { mood: 'happy', size: 72 }))),
     open.length ? h('section', { class: 'card info' }, h('h2', null, '⏳ Deine offenen Wünsche'),
       h('div', { class: 'list' }, open.map((w) => h('div', { class: 'item' },
-        h('div', { class: 'grow' }, h('b', null, `${w.emoji} ${w.title}`), h('div', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte reserviert · ${fmtDateTime(w.requested_at)}`)),
+        h('div', { class: 'grow' }, h('b', null, plain(`${w.emoji} ${w.title}`)), h('div', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte reserviert · ${fmtDateTime(w.requested_at)}`)),
         action('Zurückziehen', async () => { await call('reward_withdraw', { p_id: w.id }); childShop(view); }, 'btn ghost small'))))) : null,
     rewards.length ? h('div', { class: 'shop' }, rewards.map((r) => {
       const can = ov.available >= r.cost_points;
       return h('div', { class: `reward ${can ? '' : 'cant'}` },
-        h('div', { class: 'em' }, r.emoji), h('b', null, r.title),
+        h('div', { class: 'em' }, plain(r.emoji)), h('b', null, r.title),
         h('div', { class: 'cost' }, `${fmtPoints(r.cost_points)} Punkte`),
         h('small', { class: 'muted' }, `≈ ${duration(learnMin(r.cost_points) * 60)} lernen`),
         can ? action('Einlösen', () => redeem(r), 'btn primary small')
@@ -773,7 +773,7 @@ export async function childShop(view) {
     })) : null,
     wishes.filter((w) => w.status !== 'requested').length ? h('section', { class: 'card' }, h('h2', null, 'Verlauf'),
       h('div', { class: 'list' }, wishes.filter((w) => w.status !== 'requested').map((w) => h('div', { class: 'item' },
-        h('div', { class: 'grow' }, h('b', null, `${w.emoji} ${w.title}`), h('div', { class: 'muted small' }, fmtDateTime(w.decided_at ?? w.requested_at), w.note ? ` · ${w.note}` : '')),
+        h('div', { class: 'grow' }, h('b', null, plain(`${w.emoji} ${w.title}`)), h('div', { class: 'muted small' }, fmtDateTime(w.decided_at ?? w.requested_at), w.note ? ` · ${w.note}` : '')),
         statusBadge(w.status))))) : null,
   );
 }

@@ -1,5 +1,5 @@
 // Elternansicht: Prüfliste, Auszahlungen, Buchungen, Termine, Übersicht, Verwaltung.
-import { h, action, go, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, query } from '../ui.js';
+import { h, action, go, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, query, plain } from '../ui.js';
 import { call, rows, sb, adminAction, serverNow } from '../api.js';
 import { todayISO, fmtDate, fmtDateTime, addDays, monthName, prepStart } from '../lib/dates.js';
 import { duration, euro, fmtPoints, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, timePoints, FLAG_LABEL } from '../lib/points.js';
@@ -211,7 +211,7 @@ export async function parentPayouts(view) {
     h('p', { class: 'muted' }, 'Ablauf: Kind wünscht sich etwas → Punkte sind reserviert → ihr gebt es ihm → hier bestätigen. Erst dann werden die Punkte abgebucht.', fam().payout_enabled === false ? ' Taschengeld ist ausgeschaltet (⚙️ Mehr → 💶 Taschengeld).' : ''),
     !open.length && !openW.length ? empty('Keine offenen Wünsche.') : null,
     openW.map((w) => h('section', { class: 'card' },
-      h('div', { class: 'row between' }, h('b', null, `${w.emoji} ${memberName(w.child_id)}: ${w.title}`), h('small', { class: 'muted' }, fmtDateTime(w.requested_at))),
+      h('div', { class: 'row between' }, h('b', null, plain(`${w.emoji} ${memberName(w.child_id)}: ${w.title}`)), h('small', { class: 'muted' }, fmtDateTime(w.requested_at))),
       h('p', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte${w.minutes ? ` · ${w.minutes} min Bildschirmzeit` : ''}`),
       h('div', { class: 'row end wrap' },
         action('Noch nicht', async () => {
@@ -237,7 +237,7 @@ export async function parentPayouts(view) {
       h('h2', null, '🎁 Belohnungs-Shop'),
       h('p', { class: 'muted small' }, `Ihr legt fest, was es gibt und wie viele Punkte es kostet. Zur Orientierung: ${rule.time_points_per_block} Punkte = ${Math.round(rule.time_block_seconds / 60)} min Lernen.`),
       rewards.length ? h('div', { class: 'list' }, rewards.map((r) => h('div', { class: `item ${r.active ? '' : 'muted'}` },
-        h('div', { class: 'grow' }, h('b', null, `${r.emoji} ${r.title}`), h('div', { class: 'muted small' },
+        h('div', { class: 'grow' }, h('b', null, plain(`${r.emoji} ${r.title}`)), h('div', { class: 'muted small' },
           `${fmtPoints(r.cost_points)} Punkte ≈ ${Math.round(r.cost_points / ppm)} min Lernen${r.active ? '' : ' · ausgeblendet'}`)),
         h('button', { class: 'mini', onclick: () => editReward(r, rule, reload) }, 'Bearbeiten'))))
         : action('Vorschläge übernehmen (Handyzeit, Süßes, Filmabend …)', async () => { await call('seed_default_rewards'); reload(); }, 'btn secondary'),

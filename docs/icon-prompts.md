@@ -41,6 +41,9 @@ a flame, a bell, a camera.
 
 ## Liste der Icons
 
+**Schon geliefert und eingebaut (2026-12-11):** ico-home, ico-calendar, ico-trophy, ico-gift, ico-pouch,
+ico-stopwatch, ico-flame, ico-bell, ico-camera (aus dem Stil-Test-Raster).
+
 ### Priorität 1 – Navigationsleiste (sieht man ständig)
 
 | Datei | ersetzt | Motiv (hinter „Subject:“ einfügen) |
@@ -109,24 +112,6 @@ a flame, a bell, a camera.
 | `ico-signal.png` | 📡 offline / Verbindung | a small petrol antenna with yellow signal arcs |
 | `ico-speaker.png` | 🗣️ Nachweis persönlich zeigen | a cream speech bubble with a small petrol eye symbol inside |
 
-### Priorität 4 – Belohnungs-Shop (Vorschläge zum Auswählen)
-
-Eltern tippen das Symbol einer Belohnung bisher frei als Emoji ein. Mit diesen Bildern bekommt der
-Shop eine Auswahl im Blitzchecker-Stil (frei eingetippte Emojis funktionieren weiter).
-
-| Datei | ersetzt | Motiv |
-|---|---|---|
-| `reward-phone.png` | 📱 Handyzeit | a petrol smartphone with a cream screen and a small yellow clock on it |
-| `reward-game.png` | 🎮 Spielzeit / Konsole | a petrol game controller with yellow buttons |
-| `reward-film.png` | 🎬 Filmabend | a film clapperboard in petrol with yellow stripes and a small popcorn box |
-| `reward-pizza.png` | 🍕 Lieblingsessen | a pizza slice with cream crust, coral sauce and yellow cheese |
-| `reward-icecream.png` | 🍦 Eis | an ice-cream cone with cream and coral scoops and a yellow cone |
-| `reward-chocolate.png` | 🍫 Süßes | a chocolate bar partly unwrapped, coral wrapper |
-| `reward-moon.png` | 🌙 Länger aufbleiben | a yellow crescent moon with two small petrol stars |
-| `reward-gift.png` | 🎁 Überraschung | a gift box in coral with a yellow ribbon and bow |
-| `reward-trip.png` | (neu) Ausflug | a petrol backpack with a small yellow sun badge |
-| `reward-book.png` | (neu) neues Buch / Comic | an open book in petrol with a small yellow lightning bolt on the page |
-
 ### Website (blitzchecker.com)
 
 | Datei | ersetzt | Motiv |
@@ -148,7 +133,7 @@ Shop eine Auswahl im Blitzchecker-Stil (frei eingetippte Emojis funktionieren we
 
 - **Keine Zahlen, Buchstaben, € oder $** in den Bildern – Text kommt aus der App.
 - Wenn ein Icon zu detailreich wird: „simpler, fewer details, thicker outline“ nachschicken.
-- **Bleiben Emojis (technisch nicht anders möglich):** Text der Push-Benachrichtigungen (🎉 💬 🏆 …),
-  vom Handy angezeigt, und das © im Impressum.
+- **Bleiben Emojis:** die Symbole im Belohnungs-Shop (Eltern wählen sie frei), der Text der
+  Push-Benachrichtigungen (🎉 💬 🏆 …, zeigt das Handy an) und das © im Impressum.
 - **Kleine Bedien-Zeichen** (✓ ✕ ✎ ➕ ✔) zeichne ich als schlichte Linien-Icons im selben
   Umriss-Stil direkt im Code – dafür braucht es keine Bilder.

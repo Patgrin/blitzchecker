@@ -23,10 +23,27 @@ export function h(tag, attrs, ...children) {
   append(el, children);
   return el;
 }
+// Eigene Icons im Blitzchecker-Stil: Steht eines dieser Emojis am Anfang eines Textes (oder allein),
+// wird es durch das Bild ersetzt. Texte, die Emojis behalten sollen (z. B. Belohnungen), mit plain() übergeben.
+const EMOJI_ICONS = { '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera' };
+const LEAD = /^(\p{Extended_Pictographic})\uFE0F?(?:\s+|$)/u;
+export function iconImg(name, cls = 'ei') {
+  const img = document.createElement('img');
+  img.src = `icons/ui/ico-${name}.webp`; img.alt = ''; img.className = cls; img.decoding = 'async'; img.draggable = false;
+  return img;
+}
+/** Text unverändert anzeigen (Emojis bleiben Emojis) */
+export const plain = (s) => document.createTextNode(String(s ?? ''));
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    if (c instanceof Node) { el.append(c); continue; }
+    const str = String(c), m = LEAD.exec(str), name = m && EMOJI_ICONS[m[1]];
+    if (name) {
+      const rest = str.slice(m[0].length);
+      el.append(iconImg(name, rest ? 'ei' : 'ei solo'));
+      if (rest) el.append(document.createTextNode(rest));
+    } else el.append(document.createTextNode(str));
   }
 }
 export const $ = (sel, root = document) => root.querySelector(sel);

@@ -106,7 +106,7 @@ for (const [bname, launch] of BROWSERS) {
   for (const d of DEVICES) {
     if (filter && d.name.includes(filter) === false && bname.includes(filter) === false && !Object.values(SCREENS).flat().some(([n]) => n.includes(filter))) continue;
     for (const role of ['child', 'parent']) {
-      const ctx = await browser.newContext({ viewport: { width: d.w, height: d.h }, deviceScaleFactor: d.dpr, hasTouch: d.w < 900, ...(bname === 'chromium' ? { isMobile: d.w < 900 } : {}) });
+      const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: d.w, height: d.h }, deviceScaleFactor: d.dpr, hasTouch: d.w < 900, ...(bname === 'chromium' ? { isMobile: d.w < 900 } : {}) });
       await ctx.addInitScript(([s, k]) => { localStorage.setItem('lernheld-auth', s); localStorage.setItem(k, '1'); }, [sessions[role], `tour-${role}-${userIds[role]}`]);
       const page = await ctx.newPage();
       for (const [name, hash, prep] of SCREENS[role]) {
