@@ -211,6 +211,10 @@ input[type=color] { padding: .2rem; height: 46px; }
 .tbl input.num { padding: .35rem; text-align: right; width: 100%; min-width: 3.2rem; }
 @media (max-width: 420px) { .tbl { font-size: .8rem; } .tbl th, .tbl td { padding: .3rem .15rem; } .tbl input.num { padding: .3rem .25rem; font-size: .9rem; } }
 .rules p { margin: .4rem 0; }
+.grade-head { align-items: center; gap: .4rem; margin-top: .8rem; }
+.grade-head h3 { margin: 0; font-size: 1rem; }
+.info-btn { width: 1.6rem; height: 1.6rem; min-width: 1.6rem; padding: 0; border-radius: 50%; border: 2px solid var(--pri2); background: #fff; color: var(--pri2); font: italic 700 .95rem/1 Georgia, serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.info-btn:hover, .info-btn:focus-visible { background: var(--pri2); color: #fff; }
 .install summary { font-weight: 700; cursor: pointer; }
 .install ol { padding-left: 1.2rem; }
 

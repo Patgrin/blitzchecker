@@ -40,9 +40,9 @@ Hausarbeiten statt Lernen und kosten im Abo deutlich mehr.
 ## Ideen vor dem Start
 
 ### Wichtig
-- [ ] **Noten-Belohnung entschärfen:** Blitzchecker vergibt auch Punkte für Noten – genau das kritisieren
-      Fachleute. Standardmäßig abschalten oder *Verbesserung* statt Note belohnen; dazu Ratgeber-Artikel
-      „Warum wir Einsatz belohnen“. Macht Argument 2 glaubwürdiger.
+- [x] **Noten-Belohnung:** bleibt drin; in der Verwaltung erklärt ein ⓘ neben „Punkte für Noten“, warum
+      Fachleute davon abraten, und dass 0 Punkte die Noten-Belohnung abschalten – Eltern entscheiden selbst.
+      Optional noch: Ratgeber-Artikel „Warum wir Einsatz belohnen“.
 - [ ] **Langfristige Motivation:** Häufigster Vorwurf an Joon ist nachlassendes Interesse. Ideen:
       Wochen-Challenges, saisonale Stormi-Ausrüstung, gemeinsames Familienziel, Meilenstein-Rückblick.
 - [ ] **Fokus-Modus mit Pausen:** Timily wirbt mit 25-Minuten-Einheiten. Optional nach 20/25 min eine Pause

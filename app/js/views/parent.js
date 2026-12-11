@@ -582,6 +582,15 @@ export async function parentAdmin(view, { onLogout }) {
   };
 
   // Regeln
+  const gradeHint = () => modal((close) => h('div', null, h('h3', null, 'Punkte für Noten – ja oder nein?'),
+    h('p', null, 'Viele Pädagogen, Familienberater und Kindertherapeuten raten davon ab, Noten zu belohnen:'),
+    h('ul', null,
+      h('li', null, 'Kinder lernen dann eher für die Belohnung als aus eigenem Interesse.'),
+      h('li', null, 'Der Druck steigt, und das Selbstwertgefühl hängt stärker an Ergebnissen.'),
+      h('li', null, 'Kinder, die sich anstrengen und trotzdem keine gute Note schaffen, fühlen sich benachteiligt.')),
+    h('p', null, 'Empfohlen wird stattdessen, den Einsatz zu belohnen – genau das tun die Punkte für Lernzeit. Andere Fachleute halten maßvolle Belohnungen für Noten durchaus für sinnvoll.'),
+    h('p', null, h('b', null, 'Ihr entscheidet: '), 'Tragt überall 0 ein, dann gibt es für Noten keine Punkte. Eingereichte Leistungen bleiben trotzdem sichtbar.'),
+    h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: () => close() }, 'Verstanden'))));
   const ppb = h('input', { type: 'number', min: 1, value: rule.time_points_per_block });
   const blk = h('input', { type: 'number', min: 1, value: Math.round(rule.time_block_seconds / 60) });
   const gradeInputs = {};
@@ -609,6 +618,8 @@ export async function parentAdmin(view, { onLogout }) {
     h('section', { class: 'card' }, h('h2', null, `Belohnungsregeln (Version ${rule.version})`),
       h('p', { class: 'muted small' }, 'Änderungen gelten für künftige Einträge. Bereits zugesagte und gutgeschriebene Belohnungen sowie gesammelte Restzeit werden nie schlechter bewertet. Es gibt keine Obergrenze.'),
       h('div', { class: 'row wrap' }, field('Punkte', ppb), h('span', { class: 'lbl' }, 'je'), field('Minuten Lernzeit', blk)),
+      h('div', { class: 'row grade-head' }, h('h3', null, 'Punkte für Noten'),
+        h('button', { class: 'info-btn', type: 'button', 'aria-label': 'Hinweis zu Punkten für Noten', title: 'Hinweis zu Punkten für Noten', onclick: gradeHint }, 'i')),
       gradeTable,
       action('Neue Regelversion speichern', async () => {
         const gp = Object.fromEntries(Object.keys(KIND_LABEL).map((k) => [k, [0, 1, 2, 3, 4].map((i) => (i < 3 ? Math.max(0, Math.round(+gradeInputs[`${k}${i}`].value)) : rule.grade_points[k][i] ?? 0))]));

@@ -68,7 +68,7 @@ const SCREENS = {
   ],
   parent: [
     ['pruefen', '#/'], ['wuensche', '#/auszahlungen'], ['termine', '#/termine'], ['termin-neu', '#/termine', clickText(/Neuer Termin/)],
-    ['buchungen', '#/buchungen'], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'],
+    ['buchungen', '#/buchungen'], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'], ['noten-hinweis', '#/verwaltung', clickText(/Hinweis zu Punkten für Noten/)],
     ['kind-anlegen', '#/verwaltung', clickText(/Kinderkonto anlegen/)],
   ],
 };
