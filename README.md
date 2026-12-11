@@ -86,8 +86,8 @@ Elternteile, Lernplan mit Erinnerungen, Taschengeld, Monatsübersicht/CSV, Foto-
 (`lh_private.has_plus`, Tabelle `family_plus`); ohne Plus pausieren zusätzliche Konten, gelöscht wird nichts.
 Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind dauerhaft Plus (`forever`).
 
-1. **Paddle** (Billing, Sandbox und Live getrennt): Produkt „Blitzchecker Plus“ mit Preisen 3,99 €/Monat und
-   29,99 €/Jahr (inkl. USt., 14 Tage Test), Domains `blitzchecker.grinity.eu` und `pay.rev.cat` freigeben,
+1. **Paddle** (Billing, Sandbox und Live getrennt): Produkt „Blitzchecker Plus“ mit Preisen 4,99 €/Monat und
+   39,99 €/Jahr (inkl. USt., 14 Tage Test), Domains `blitzchecker.grinity.eu` und `pay.rev.cat` freigeben,
    Abandoned-Cart-Mails aus, API-Schlüssel (läuft nie ab) mit den Rechten laut RevenueCat-Anleitung.
 2. **RevenueCat**: Projekt → Web → Paddle verbinden, Produkte importieren, Entitlement **`plus`** anlegen und
    beide Produkte zuordnen, Offering „default“ mit Paketen `$rc_monthly` und `$rc_annual`.

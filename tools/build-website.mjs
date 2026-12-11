@@ -93,8 +93,8 @@ function jsonLd(meta, path) {
       screenshot: ['kind-start', 'kind-shop', 'eltern-pruefen'].map((n) => `${SITE}/img/screens/${n}.webp`),
       featureList: meta.features,
       offers: [{ '@type': 'Offer', name: 'Gratis', price: '0', priceCurrency: 'EUR' },
-        { '@type': 'Offer', name: 'Plus (monatlich)', price: '3.99', priceCurrency: 'EUR' },
-        { '@type': 'Offer', name: 'Plus (jährlich)', price: '29.99', priceCurrency: 'EUR' }], // PRÜFEN: mit Paddle-Preisen abgleichen
+        { '@type': 'Offer', name: 'Plus (monatlich)', price: '4.99', priceCurrency: 'EUR' },
+        { '@type': 'Offer', name: 'Plus (jährlich)', price: '39.99', priceCurrency: 'EUR' }], // PRÜFEN: mit Paddle-Preisen abgleichen
       publisher: { '@id': `${SITE}/#org` } });
     else if (s === 'faq') graph.push({ '@type': 'FAQPage', mainEntity: meta.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
     else if (s === 'article') graph.push({ '@type': 'Article', headline: meta.h1 ?? meta.title, description: meta.description, inLanguage: 'de',
