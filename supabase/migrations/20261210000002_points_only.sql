@@ -90,7 +90,7 @@ begin
       end if;
     end if;
   exception when others then
-    raise warning 'Lernheld push enqueue: %', sqlerrm;
+    raise warning 'Blitzchecker push enqueue: %', sqlerrm;
   end;
   return null;
 end $$;

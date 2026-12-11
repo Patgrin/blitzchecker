@@ -1,4 +1,4 @@
-// Lernheld – Versand von Push-Benachrichtigungen (läuft mit Service-Rolle).
+// Blitzchecker – Versand von Push-Benachrichtigungen (läuft mit Service-Rolle).
 // Wird von der Datenbank (pg_net) mit dem Kopf „x-push-secret“ angestoßen, holt offene Nachrichten
 // über push_claim, verschickt sie an alle Geräte des Empfängers und meldet das Ergebnis über push_done.
 // Secrets: PUSH_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:…);

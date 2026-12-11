@@ -1,4 +1,4 @@
--- Lernheld – serverseitige Aktionen (RPC). Jede Funktion prüft Rolle, Familie und Status selbst.
+-- Blitzchecker – serverseitige Aktionen (RPC). Jede Funktion prüft Rolle, Familie und Status selbst.
 
 -- ---------------------------------------------------------------------------
 -- Konto & Familie

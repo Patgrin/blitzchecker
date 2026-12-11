@@ -1,4 +1,4 @@
--- Lernheld – Push-Benachrichtigungen
+-- Blitzchecker – Push-Benachrichtigungen
 -- Ablauf: Ereignisse (review_log, Bonus im Journal) und der Erinnerungs-Zeitplan legen Nachrichten in den
 -- Postausgang lh_private.push_outbox. Ein Trigger stößt per pg_net die Edge Function „push-send“ an; sie holt
 -- offene Nachrichten über push_claim (nur service_role), verschickt sie (Web Push bzw. APNs) und meldet das
@@ -106,7 +106,7 @@ begin
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', v_secret),
     timeout_milliseconds := 20000);
 exception when others then
-  raise warning 'Lernheld push kick: %', sqlerrm;
+  raise warning 'Blitzchecker push kick: %', sqlerrm;
 end $$;
 
 create or replace function lh_private.outbox_kick_trigger() returns trigger
@@ -178,7 +178,7 @@ begin
       end if;
     end if;
   exception when others then
-    raise warning 'Lernheld push enqueue: %', sqlerrm;
+    raise warning 'Blitzchecker push enqueue: %', sqlerrm;
   end;
   return null;
 end $$;
@@ -193,7 +193,7 @@ begin
       perform lh_private.notify(new.child_id, '🎁 Bonus: +' || lh_private.fmt_points(new.points) || ' Punkte', coalesce(new.reason, ''), '#/konto', 'bonus-' || new.id);
     end if;
   exception when others then
-    raise warning 'Lernheld push enqueue: %', sqlerrm;
+    raise warning 'Blitzchecker push enqueue: %', sqlerrm;
   end;
   return null;
 end $$;

@@ -18,7 +18,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'bc-site-'));
 try {
   run(`git -c core.autocrlf=false clone --depth 1 ${REPO} .`, tmp);
   run('git config core.autocrlf false', tmp);
-  for (const key of ['user.name', 'user.email']) { // Identität aus dem Lernheld-Repo übernehmen
+  for (const key of ['user.name', 'user.email']) { // Identität aus dem Blitzchecker-Repo übernehmen
     const val = execSync(`git config ${key}`, { cwd: ROOT }).toString().trim();
     execSync(`git config ${key} "${val}"`, { cwd: tmp });
   }
@@ -26,7 +26,7 @@ try {
   cpSync(join(ROOT, 'website', 'dist'), tmp, { recursive: true });
   run('git add -A', tmp);
   if (!execSync('git status --porcelain', { cwd: tmp }).toString().trim()) { console.log('Keine Änderungen – nichts zu veröffentlichen.'); process.exit(0); }
-  run(`git commit -q -m "Website aus lernheld@${rev}${dirty}"`, tmp);
+  run(`git commit -q -m "Website aus blitzchecker@${rev}${dirty}"`, tmp);
   run('git push -q origin HEAD:main', tmp);
   console.log(`Veröffentlicht: https://${DOMAIN}`);
 } finally { rmSync(tmp, { recursive: true, force: true }); }

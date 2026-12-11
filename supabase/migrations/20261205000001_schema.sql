@@ -1,4 +1,4 @@
--- Lernheld – Datenmodell, Zugriffsregeln (RLS) und Speicherregeln
+-- Blitzchecker – Datenmodell, Zugriffsregeln (RLS) und Speicherregeln
 -- Grundsatz: Clients dürfen Tabellen nur LESEN (RLS). Jede Änderung läuft über
 -- SECURITY-DEFINER-Funktionen in public (RPC), die Rolle, Familie und Status prüfen.
 -- Interne Hilfsfunktionen liegen im nicht per API erreichbaren Schema lh_private.

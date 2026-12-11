@@ -55,12 +55,12 @@ Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingerei
 4. **Authentication → URL Configuration → Site URL**: die GitHub-Pages-Adresse eintragen.
 
 ### 2. GitHub Pages
-1. Neues Repository (z. B. `lernheld`) anlegen und diesen Ordner pushen.
+1. Neues Repository (z. B. `blitzchecker`) anlegen und diesen Ordner pushen.
 2. **Settings → Secrets and variables → Actions → Variables**:
    `SUPABASE_URL` (Project Settings → API → URL) und `SUPABASE_PUBLISHABLE_KEY`
    (Publishable/anon key – für Browser bestimmt, kein Geheimnis).
 3. **Settings → Pages → Source: GitHub Actions**. Jeder Push auf `main` veröffentlicht die App unter
-   `https://<benutzer>.github.io/lernheld/`.
+   `https://<benutzer>.github.io/blitzchecker/`.
 4. **Eigene Adresse** `https://blitzchecker.grinity.eu`: beim DNS-Anbieter von grinity.eu einen CNAME-Eintrag
    `blitzchecker` → `<benutzer>.github.io` anlegen, dann **Settings → Pages → Custom domain**
    `blitzchecker.grinity.eu` eintragen und „Enforce HTTPS“ aktivieren. Die github.io-Adresse leitet dann weiter.

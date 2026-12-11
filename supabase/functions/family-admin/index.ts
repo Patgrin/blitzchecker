@@ -1,4 +1,4 @@
-// Lernheld – Kontenverwaltung für Eltern (läuft serverseitig mit Service-Rolle).
+// Blitzchecker – Kontenverwaltung für Eltern (läuft serverseitig mit Service-Rolle).
 // Aktionen: create_child, reset_child_password, create_parent.
 // Kinderkonten brauchen keine E-Mail: intern wird eine nicht zustellbare Adresse
 // <benutzername>@<CHILD_EMAIL_DOMAIN> verwendet (reservierte Domain .invalid).

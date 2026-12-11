@@ -78,7 +78,7 @@ export async function sendWebPush(sub, message, { vapid, subject, ttl = 86400, f
     headers: {
       'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm',
       TTL: String(ttl), Urgency: 'normal', Authorization: await vapidHeader(sub.endpoint, vapid, subject),
-      ...(message.tag ? { Topic: String(message.tag).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'lernheld' } : {}),
+      ...(message.tag ? { Topic: String(message.tag).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'blitzchecker' } : {}),
     },
     body,
     signal: AbortSignal.timeout(15000),
@@ -109,7 +109,7 @@ export async function sendApns(sub, message, { apns, fetchFn = fetch }) {
       ...(message.tag ? { 'apns-collapse-id': String(message.tag).slice(0, 64) } : {}),
     },
     signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({ aps: { alert: { title: message.title, body: message.body }, sound: 'default', 'thread-id': message.tag ?? 'lernheld' }, url: message.url }),
+    body: JSON.stringify({ aps: { alert: { title: message.title, body: message.body }, sound: 'default', 'thread-id': message.tag ?? 'blitzchecker' }, url: message.url }),
   });
   const text = res.ok ? '' : await res.text().catch(() => '');
   const gone = res.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(text);

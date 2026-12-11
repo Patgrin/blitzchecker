@@ -342,7 +342,7 @@ begin
       perform lh_private.notify(new.child_id, r.emoji || ' ' || r.title || ' – noch nicht', coalesce(r.note, '') || ' Deine Punkte sind wieder frei.', '#/shop', 'reward-' || r.id);
     end if;
   exception when others then
-    raise warning 'Lernheld push enqueue: %', sqlerrm;
+    raise warning 'Blitzchecker push enqueue: %', sqlerrm;
   end;
   return null;
 end $$;
