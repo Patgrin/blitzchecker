@@ -42,7 +42,8 @@ a flame, a bell, a camera.
 ## Liste der Icons
 
 **Schon geliefert und eingebaut (2026-12-11):** ico-home, ico-calendar, ico-trophy, ico-gift, ico-pouch,
-ico-stopwatch, ico-flame, ico-bell, ico-camera (aus dem Stil-Test-Raster).
+ico-stopwatch, ico-flame, ico-bell, ico-camera, ico-books, ico-check, ico-ledger, ico-chart, ico-gear,
+ico-send, ico-hourglass, ico-party. (ico-wave kam als Meereswelle – neu erzeugen.)
 
 ### Priorität 1 – Navigationsleiste (sieht man ständig)
 
@@ -78,7 +79,7 @@ ico-stopwatch, ico-flame, ico-bell, ico-camera (aus dem Stil-Test-Raster).
 | `ico-money.png` | 💶 Taschengeld | a cream banknote with a petrol border and a yellow coin in front (no currency symbol) |
 | `ico-phone.png` | 📱 Handyzeit | a smartphone in petrol with a cream screen showing a small yellow play triangle |
 | `ico-bolt.png` | ⚡ Plus | a single bold yellow lightning bolt |
-| `ico-wave.png` | 👋 Begrüßung (Einführung, „Hi! Ich bin Stormi“) | a friendly waving hand in cream with petrol cuff and three small yellow motion lines |
+| `ico-wave.png` | 👋 Begrüßung (Einführung, „Hi! Ich bin Stormi“) | a cartoon HAND waving hello (greeting gesture, open palm, five fingers spread) in cream with a petrol cuff and three small yellow motion lines next to it – NOT a water wave |
 | `ico-play.png` | ▶️ Lernzeit starten (Einführung) | a round yellow button with a chunky petrol play triangle |
 | `ico-info.png` | ℹ️ So funktionieren die Belohnungen | a round light-petrol badge with a bold petrol lowercase-i shape (as a symbol, not text) |
 | `ico-parents.png` | 👨‍👩‍👧 Zweiter Elternteil (Plus) | two simple adult silhouettes and one small child silhouette in petrol, yellow and cream, no face details |

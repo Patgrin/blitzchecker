@@ -25,7 +25,8 @@ export function h(tag, attrs, ...children) {
 }
 // Eigene Icons im Blitzchecker-Stil: Steht eines dieser Emojis am Anfang eines Textes (oder allein),
 // wird es durch das Bild ersetzt. Texte, die Emojis behalten sollen (z. B. Belohnungen), mit plain() übergeben.
-const EMOJI_ICONS = { '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera' };
+const EMOJI_ICONS = { '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera',
+  '📚': 'books', '✅': 'check', '📒': 'ledger', '📊': 'chart', '⚙': 'gear', '📤': 'send', '⏳': 'hourglass', '🎉': 'party' };
 const LEAD = /^(\p{Extended_Pictographic})\uFE0F?(?:\s+|$)/u;
 export function iconImg(name, cls = 'ei') {
   const img = document.createElement('img');
