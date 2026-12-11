@@ -75,6 +75,10 @@ a flame, a bell, a camera.
 | `ico-money.png` | 💶 Taschengeld | a cream banknote with a petrol border and a yellow coin in front (no currency symbol) |
 | `ico-phone.png` | 📱 Handyzeit | a smartphone in petrol with a cream screen showing a small yellow play triangle |
 | `ico-bolt.png` | ⚡ Plus | a single bold yellow lightning bolt |
+| `ico-wave.png` | 👋 Begrüßung (Einführung, „Hi! Ich bin Stormi“) | a friendly waving hand in cream with petrol cuff and three small yellow motion lines |
+| `ico-play.png` | ▶️ Lernzeit starten (Einführung) | a round yellow button with a chunky petrol play triangle |
+| `ico-info.png` | ℹ️ So funktionieren die Belohnungen | a round light-petrol badge with a bold petrol lowercase-i shape (as a symbol, not text) |
+| `ico-parents.png` | 👨‍👩‍👧 Zweiter Elternteil (Plus) | two simple adult silhouettes and one small child silhouette in petrol, yellow and cream, no face details |
 
 ### Priorität 3 – seltener
 
@@ -100,10 +104,51 @@ a flame, a bell, a camera.
 | `ico-thumb.png` | 👍 gut gemacht | a thumbs-up hand in cream with petrol cuff |
 | `ico-document.png` | 📄 PDF | a cream document with folded corner and petrol lines |
 | `ico-install.png` | 📲 App installieren | a petrol smartphone with a yellow arrow pointing into it |
+| `ico-download.png` | ⬇ CSV-Export | a cream document with a petrol arrow pointing down into a tray |
+| `ico-logout.png` | ⎋ Abmelden (oben rechts) | a petrol door slightly open with a yellow arrow pointing out |
+| `ico-signal.png` | 📡 offline / Verbindung | a small petrol antenna with yellow signal arcs |
+| `ico-speaker.png` | 🗣️ Nachweis persönlich zeigen | a cream speech bubble with a small petrol eye symbol inside |
+
+### Priorität 4 – Belohnungs-Shop (Vorschläge zum Auswählen)
+
+Eltern tippen das Symbol einer Belohnung bisher frei als Emoji ein. Mit diesen Bildern bekommt der
+Shop eine Auswahl im Blitzchecker-Stil (frei eingetippte Emojis funktionieren weiter).
+
+| Datei | ersetzt | Motiv |
+|---|---|---|
+| `reward-phone.png` | 📱 Handyzeit | a petrol smartphone with a cream screen and a small yellow clock on it |
+| `reward-game.png` | 🎮 Spielzeit / Konsole | a petrol game controller with yellow buttons |
+| `reward-film.png` | 🎬 Filmabend | a film clapperboard in petrol with yellow stripes and a small popcorn box |
+| `reward-pizza.png` | 🍕 Lieblingsessen | a pizza slice with cream crust, coral sauce and yellow cheese |
+| `reward-icecream.png` | 🍦 Eis | an ice-cream cone with cream and coral scoops and a yellow cone |
+| `reward-chocolate.png` | 🍫 Süßes | a chocolate bar partly unwrapped, coral wrapper |
+| `reward-moon.png` | 🌙 Länger aufbleiben | a yellow crescent moon with two small petrol stars |
+| `reward-gift.png` | 🎁 Überraschung | a gift box in coral with a yellow ribbon and bow |
+| `reward-trip.png` | (neu) Ausflug | a petrol backpack with a small yellow sun badge |
+| `reward-book.png` | (neu) neues Buch / Comic | an open book in petrol with a small yellow lightning bolt on the page |
+
+### Website (blitzchecker.com)
+
+| Datei | ersetzt | Motiv |
+|---|---|---|
+| `web-noads.png` | 🚫 Keine Werbung | a petrol megaphone crossed out with a coral stroke |
+| `web-notracking.png` | 🕵️ Kein Tracking | a petrol eye crossed out with a coral stroke |
+| `web-eu.png` | 📍 Server in der EU | a petrol location pin with a ring of small yellow stars |
+| `web-child.png` | 👧 Kinderkonto ohne E-Mail | a simple child silhouette in petrol next to a crossed-out cream envelope |
+| `web-rules.png` | 📋 Klare Regeln vorab | a petrol clipboard with cream paper and three yellow check marks |
+| `web-handshake.png` | 🤝 Keine Ranglisten | two hands shaking, cream and light petrol, petrol cuffs |
+| `web-fair.png` | ⚖️ fair | a petrol balance scale with two yellow pans in balance |
+| `web-sigh.png` | 😮‍💨 „Hast du schon gelernt?“ | a round cream face with closed eyes blowing out a petrol puff of air |
+| `web-monkey.png` | 🙈 Wegschauen | a small petrol monkey covering its eyes, cream face |
+| `web-apple.png` | 🍎 iPhone/iPad | a simple red-coral apple with a petrol leaf (generic fruit, not a logo) |
+| `web-android.png` | 🤖 Android | a friendly simple petrol robot head with yellow eyes (generic, not a logo) |
+| `web-laptop.png` | 💻 PC & Mac | a petrol laptop with a cream screen showing a tiny yellow lightning bolt |
 
 ## Hinweise
 
 - **Keine Zahlen, Buchstaben, € oder $** in den Bildern – Text kommt aus der App.
 - Wenn ein Icon zu detailreich wird: „simpler, fewer details, thicker outline“ nachschicken.
-- Für Stormi selbst (z. B. Winken in der Einführung statt 👋) keine Bilder nötig – Stormi ist
-  als SVG im Code gezeichnet, die Posen ergänze ich direkt.
+- **Bleiben Emojis (technisch nicht anders möglich):** Text der Push-Benachrichtigungen (🎉 💬 🏆 …),
+  vom Handy angezeigt, und das © im Impressum.
+- **Kleine Bedien-Zeichen** (✓ ✕ ✎ ➕ ✔) zeichne ich als schlichte Linien-Icons im selben
+  Umriss-Stil direkt im Code – dafür braucht es keine Bilder.

@@ -44,7 +44,7 @@ const v = (rel) => `/${rel}?v=${hashes[rel]}`;
 
 // Gemeinsame Bausteine
 const NAV = [
-  ['/#funktionen', 'Funktionen'], ['/#so-gehts', 'So geht’s'], ['/ratgeber/', 'Ratgeber'], ['/#preise', 'Preise'], ['/faq/', 'FAQ'], ['/kontakt/', 'Kontakt'],
+  ['/#funktionen', 'Funktionen'], ['/#so-gehts', 'So geht’s'], ['/#warum-blitzchecker', 'Vergleich'], ['/ratgeber/', 'Ratgeber'], ['/#preise', 'Preise'], ['/faq/', 'FAQ'], ['/kontakt/', 'Kontakt'],
 ];
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#091125" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const header = (path) => `
