@@ -68,7 +68,7 @@ const SCREENS = {
   ],
   parent: [
     ['pruefen', '#/'], ['wuensche', '#/auszahlungen'], ['termine', '#/termine'], ['termin-neu', '#/termine', clickText(/Neuer Termin/)],
-    ['buchungen', '#/buchungen'], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'], ['noten-hinweis', '#/verwaltung', clickText(/Hinweis zu Punkten für Noten/)],
+    ['buchungen', '#/buchungen'], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'], ['noten-hinweis', '#/verwaltung', clickText(/Hinweis zu Punkten für Noten/)], ['noten-plus', '#/verwaltung', async (p) => { for (const n of [4, 5, 6]) await clickText(new RegExp('\\+ Note ' + n))(p); }],
     ['kind-anlegen', '#/verwaltung', clickText(/Kinderkonto anlegen/)],
   ],
 };

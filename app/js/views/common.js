@@ -79,14 +79,15 @@ export function ruleExplanation(rule) {
   if (!rule) return null;
   const min = Math.round(rule.time_block_seconds / 60);
   const g = rule.grade_points;
-  const row = (k) => h('tr', null, h('td', null, KIND_LABEL[k]), ...[0, 1, 2].map((i) => h('td', null, fmtPoints(g[k][i]))));
+  const n = Math.min(6, Math.max(3, rule.max_grade ?? 3));
+  const row = (k) => h('tr', null, h('td', null, KIND_LABEL[k]), ...Array.from({ length: n }, (_, i) => h('td', null, fmtPoints(g[k]?.[i] ?? 0))));
   return h('div', { class: 'rules' },
     h('p', null, h('b', null, `${rule.time_points_per_block} Punkte je ${min} Minuten`), ' bestätigter Lernzeit. Pausen zählen nicht. ',
       'Kurze Einheiten werden zusammengezählt – keine Minute geht verloren, auch nicht über Nacht oder am Wochenende. ',
       h('b', null, 'Es gibt keine Obergrenze.')),
     h('p', null, 'Deine Punkte löst du im 🎁 Shop gegen Belohnungen ein', state.family?.payout_enabled ? ` oder fragst sie als Taschengeld an (ab ${fmtPoints(state.family.payout_min)} Punkten)` : '', '. Punkte verfallen nie.'),
-    h('table', { class: 'tbl' },
-      h('thead', null, h('tr', null, h('th', null, 'Note'), h('th', null, '1'), h('th', null, '2'), h('th', null, '3'))),
+    h('table', { class: n > 3 ? 'tbl tbl-many' : 'tbl' },
+      h('thead', null, h('tr', null, h('th', null, 'Note'), ...Array.from({ length: n }, (_, i) => h('th', null, String(i + 1))))),
       h('tbody', null, ['schularbeit', 'test', 'portfolio', 'referat'].map(row))),
     h('p', { class: 'muted' }, 'Für schlechte Noten wird nichts abgezogen. Lernen bleibt belohnt, auch wenn die Note enttäuscht. ',
       'Punkte gibt es erst, wenn ein Elternteil deine Einheit freigegeben hat. Fotos sind Dokumentation – es gibt keine automatische Bewertung.'));

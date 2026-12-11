@@ -593,10 +593,26 @@ export async function parentAdmin(view, { onLogout }) {
     h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: () => close() }, 'Verstanden'))));
   const ppb = h('input', { type: 'number', min: 1, value: rule.time_points_per_block });
   const blk = h('input', { type: 'number', min: 1, value: Math.round(rule.time_block_seconds / 60) });
+  // Notenpunkte: Eingaben für alle 6 Noten bleiben erhalten, sichtbar sind Note 1 bis maxGrade (3–6)
+  let maxGrade = Math.min(6, Math.max(3, rule.max_grade ?? 3));
   const gradeInputs = {};
-  const gradeTable = h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, ''), ...[1, 2, 3].map((g) => h('th', null, `Note ${g}`)))),
-    h('tbody', null, Object.keys(KIND_LABEL).map((k) => h('tr', null, h('td', null, KIND_LABEL[k]),
-      ...[0, 1, 2].map((i) => h('td', null, gradeInputs[`${k}${i}`] = h('input', { type: 'number', min: 0, step: 50, value: rule.grade_points[k][i], class: 'num' })))))));
+  for (const k of Object.keys(KIND_LABEL)) for (let i = 0; i < 6; i++) {
+    gradeInputs[`${k}${i}`] = h('input', { type: 'number', min: 0, step: 50, value: rule.grade_points[k]?.[i] ?? 0, class: 'num', 'aria-label': `${KIND_LABEL[k]}, Note ${i + 1}` });
+  }
+  // je Leistungsart eine Zeile mit Feldern „Note 1 … Note n“; bricht auf schmalen Geräten um
+  const gradeTable = h('div', { class: 'grade-grid' });
+  const gradeCtl = h('div', { class: 'row wrap grade-ctl' });
+  const renderGrades = () => {
+    gradeTable.replaceChildren(...Object.keys(KIND_LABEL).map((k) => h('div', { class: 'grade-kind' },
+      h('div', { class: 'grade-kind-name' }, KIND_LABEL[k]),
+      h('div', { class: 'grade-cells' }, ...Array.from({ length: maxGrade }, (_, i) =>
+        h('label', { class: 'grade-cell' }, h('small', null, `Note ${i + 1}`), gradeInputs[`${k}${i}`]))))));
+    gradeCtl.replaceChildren(
+      maxGrade < 6 ? h('button', { type: 'button', class: 'btn ghost small', onclick: () => { maxGrade++; renderGrades(); } }, `+ Note ${maxGrade + 1}`) : null,
+      maxGrade > 3 ? h('button', { type: 'button', class: 'btn ghost small', onclick: () => { maxGrade--; renderGrades(); } }, `− Note ${maxGrade} entfernen`) : null,
+      h('span', { class: 'muted small' }, maxGrade < 6 ? 'Auch für Note 4, 5 oder 6 Punkte vergeben – damit niemand ausgeschlossen ist.' : 'Alle Noten 1–6 sind wählbar.'));
+  };
+  renderGrades();
   const lead = h('input', { type: 'number', min: 1, max: 60, value: f.default_lead_days });
   const longMin = h('input', { type: 'number', min: 30, value: Math.round(f.long_session_seconds / 60) });
   const pauseMin = h('input', { type: 'number', min: 5, max: 120, value: f.pause_hint_minutes });
@@ -620,11 +636,11 @@ export async function parentAdmin(view, { onLogout }) {
       h('div', { class: 'row wrap' }, field('Punkte', ppb), h('span', { class: 'lbl' }, 'je'), field('Minuten Lernzeit', blk)),
       h('div', { class: 'row grade-head' }, h('h3', null, 'Punkte für Noten'),
         h('button', { class: 'info-btn', type: 'button', 'aria-label': 'Hinweis zu Punkten für Noten', title: 'Hinweis zu Punkten für Noten', onclick: gradeHint }, 'i')),
-      gradeTable,
+      gradeTable, gradeCtl,
       action('Neue Regelversion speichern', async () => {
-        const gp = Object.fromEntries(Object.keys(KIND_LABEL).map((k) => [k, [0, 1, 2, 3, 4].map((i) => (i < 3 ? Math.max(0, Math.round(+gradeInputs[`${k}${i}`].value)) : rule.grade_points[k][i] ?? 0))]));
+        const gp = Object.fromEntries(Object.keys(KIND_LABEL).map((k) => [k, [0, 1, 2, 3, 4, 5].map((i) => Math.max(0, Math.round(+gradeInputs[`${k}${i}`].value) || 0))]));
         if (!(await confirmDialog('Neue Regelversion für künftige Einträge speichern?'))) return;
-        await call('set_reward_rules', { p_points_per_block: Math.round(+ppb.value), p_block_minutes: Math.round(+blk.value), p_grade_points: gp });
+        await call('set_reward_rules', { p_points_per_block: Math.round(+ppb.value), p_block_minutes: Math.round(+blk.value), p_grade_points: gp, p_max_grade: maxGrade });
         toast('Regeln gespeichert', 'ok'); reload();
       }, 'btn primary')),
     h('section', { class: 'card' }, h('h2', null, 'Einstellungen'),

@@ -502,3 +502,23 @@ test('Unbenotetes Referat, Gegenbuchung, Monatsübersicht', async () => {
   await rejects(rpc(f.child, 'monthly_overview', { p_year: rows[0].y, p_month: rows[0].m }), 'FORBIDDEN');
   void env;
 });
+
+test('Noten 4–6: Eltern schalten weitere Noten frei, Kind kann sie einreichen', async () => {
+  const f = await makeFamily('grades6');
+  // Standard: Note 4 möglich, aber ohne Punkte
+  const t4 = await achievement(f, 'test', 4, { title: 'Test 4' });
+  assert.equal((await rpc(f.parent, 'approve_achievement', { p_id: t4, p_points: null, p_reason: null, p_ack_duplicate: false })).points_awarded, 0);
+  const gp = { schularbeit: [2000, 1000, 500, 300, 200, 100], test: [500, 250, 150, 100, 50, 25], portfolio: [1000, 500, 250, 0, 0, 0], referat: [1000, 500, 250, 0, 0, 0] };
+  const r = await rpc(f.parent, 'set_reward_rules', { p_points_per_block: 25, p_block_minutes: 20, p_grade_points: gp, p_max_grade: 6 });
+  assert.equal(r.max_grade, 6);
+  const a = await achievement(f, 'schularbeit', 6, { title: 'SA 6' });
+  const res = await rpc(f.parent, 'approve_achievement', { p_id: a, p_points: null, p_reason: null, p_ack_duplicate: false });
+  assert.equal(res.points_awarded, 100);
+  // ohne p_max_grade (ältere App) bleibt die Höchstnote erhalten; 5 Einträge werden auf 6 ergänzt
+  const old = { schularbeit: [2000, 1000, 500, 0, 0], test: [500, 250, 150, 0, 0], portfolio: [1000, 500, 250, 0, 0], referat: [1000, 500, 250, 0, 0] };
+  const r2 = await rpc(f.parent, 'set_reward_rules', { p_points_per_block: 25, p_block_minutes: 20, p_grade_points: old });
+  assert.equal(r2.max_grade, 6);
+  assert.equal(r2.grade_points.test.length, 6);
+  await rejects(rpc(f.parent, 'set_reward_rules', { p_points_per_block: 25, p_block_minutes: 20, p_grade_points: gp, p_max_grade: 7 }));
+  await rejects(achievement(f, 'test', 7, { title: 'Test 7' }));
+});

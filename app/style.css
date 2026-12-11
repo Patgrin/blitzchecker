@@ -186,7 +186,7 @@ input[type=color] { padding: .2rem; height: 46px; }
 .grades { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 .grade { width: 56px; height: 56px; border-radius: 16px; border: 2px solid var(--line); background: #fff; font: inherit; font-size: 1.4rem; font-weight: 900; cursor: pointer; }
 .grade.on { color: #fff; border-color: transparent; }
-.grade.g1.on { background: #16a34a; } .grade.g2.on { background: #65a30d; } .grade.g3.on { background: #ca8a04; } .grade.g4.on { background: #ea580c; } .grade.g5.on { background: #dc2626; }
+.grade.g1.on { background: #16a34a; } .grade.g2.on { background: #65a30d; } .grade.g3.on { background: #ca8a04; } .grade.g4.on { background: #ea580c; } .grade.g5.on { background: #dc2626; } .grade.g6.on { background: #991b1b; }
 .preview { margin: .6rem 0; font-weight: 600; }
 
 /* Week chart */
@@ -213,6 +213,15 @@ input[type=color] { padding: .2rem; height: 46px; }
 .rules p { margin: .4rem 0; }
 .grade-head { align-items: center; gap: .4rem; margin-top: .8rem; }
 .grade-head h3 { margin: 0; font-size: 1rem; }
+.grade-ctl { margin-top: .2rem; }
+.tbl-many { font-size: .8rem; } .tbl-many th, .tbl-many td { padding: .3rem .15rem; }
+.grade-grid { display: flex; flex-direction: column; gap: .6rem; margin: .5rem 0; }
+.grade-kind { border-bottom: 1px solid var(--line); padding-bottom: .5rem; }
+.grade-kind-name { font-weight: 700; font-size: .9rem; margin-bottom: .25rem; }
+.grade-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .4rem; }
+.grade-cell { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.grade-cell small { color: var(--muted); font-size: .75rem; }
+.grade-cell input.num { width: 100%; min-width: 0; padding: .35rem; text-align: right; }
 .info-btn { width: 1.6rem; height: 1.6rem; min-width: 1.6rem; padding: 0; border-radius: 50%; border: 2px solid var(--pri2); background: #fff; color: var(--pri2); font: italic 700 .95rem/1 Georgia, serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .info-btn:hover, .info-btn:focus-visible { background: var(--pri2); color: #fff; }
 .install summary { font-weight: 700; cursor: pointer; }
