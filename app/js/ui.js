@@ -23,11 +23,11 @@ export function h(tag, attrs, ...children) {
   append(el, children);
   return el;
 }
-// Eigene Icons im Blitzchecker-Stil: Steht eines dieser Emojis am Anfang eines Textes (oder allein),
-// wird es durch das Bild ersetzt. Texte, die Emojis behalten sollen (z. B. Belohnungen), mit plain() übergeben.
+// Eigene Icons im Blitzchecker-Stil: Diese Emojis werden in Texten durch das passende Bild ersetzt
+// (am Anfang, allein oder mitten im Satz). Texte, die Emojis behalten sollen (z. B. Belohnungen), mit plain() übergeben.
 const EMOJI_ICONS = { '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera',
   '📚': 'books', '✅': 'check', '📒': 'ledger', '📊': 'chart', '⚙': 'gear', '📤': 'send', '⏳': 'hourglass', '🎉': 'party' };
-const LEAD = /^(\p{Extended_Pictographic})\uFE0F?(?:\s+|$)/u;
+const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICONS).join('|')})\uFE0F?`, 'gu');
 export function iconImg(name, cls = 'ei') {
   const img = document.createElement('img');
   img.src = `icons/ui/ico-${name}.webp`; img.alt = ''; img.className = cls; img.decoding = 'async'; img.draggable = false;
@@ -35,16 +35,22 @@ export function iconImg(name, cls = 'ei') {
 }
 /** Text unverändert anzeigen (Emojis bleiben Emojis) */
 export const plain = (s) => document.createTextNode(String(s ?? ''));
+function appendText(el, str) {
+  let last = 0;
+  for (const m of str.matchAll(EMOJI_RE)) {
+    if (m.index > last) el.append(document.createTextNode(str.slice(last, m.index)));
+    const solo = str.trim() === m[0];
+    el.append(iconImg(EMOJI_ICONS[m[1]], solo ? 'ei solo' : m.index === 0 ? 'ei' : 'ei mid'));
+    last = m.index + m[0].length;
+    if (!solo && str[last] === ' ' && m.index === 0) last++; // Abstand übernimmt der Rand des Bildes
+  }
+  if (last < str.length) el.append(document.createTextNode(str.slice(last)));
+}
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
-    if (c instanceof Node) { el.append(c); continue; }
-    const str = String(c), m = LEAD.exec(str), name = m && EMOJI_ICONS[m[1]];
-    if (name) {
-      const rest = str.slice(m[0].length);
-      el.append(iconImg(name, rest ? 'ei' : 'ei solo'));
-      if (rest) el.append(document.createTextNode(rest));
-    } else el.append(document.createTextNode(str));
+    if (c instanceof Node) el.append(c);
+    else appendText(el, String(c));
   }
 }
 export const $ = (sel, root = document) => root.querySelector(sel);

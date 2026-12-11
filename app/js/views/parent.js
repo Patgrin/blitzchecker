@@ -244,7 +244,7 @@ export async function parentPayouts(view) {
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => editReward(null, rule, reload) }, '+ Neue Belohnung'))),
     history.length ? h('h2', null, 'Verlauf') : null,
     h('div', { class: 'list' }, history.map((x) => h('div', { class: 'item' },
-      h('div', { class: 'grow' }, h('b', null, `${memberName(x.child)}: ${x.text}`), h('div', { class: 'muted small' }, fmtDateTime(x.at), x.note ? ` · ${x.note}` : '')),
+      h('div', { class: 'grow' }, h('b', null, plain(`${memberName(x.child)}: ${x.text}`)), h('div', { class: 'muted small' }, fmtDateTime(x.at), x.note ? ` · ${x.note}` : '')),
       statusBadge(x.status)))));
 }
 

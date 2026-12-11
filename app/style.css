@@ -405,6 +405,6 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* Eigene Icons (ersetzen Emojis, siehe ui.js → EMOJI_ICONS) */
 img.ei { width: 1.25em; height: 1.25em; vertical-align: -.27em; margin-right: .3em; object-fit: contain; }
-img.ei.solo { margin-right: 0; }
+img.ei.solo, img.ei.mid { margin-right: 0; }
 .tabbar a .ico img.ei { width: 1.7rem; height: 1.7rem; vertical-align: 0; display: block; }
 @media (max-width: 380px) { .tabbar a .ico img.ei { width: 1.5rem; height: 1.5rem; } }
