@@ -57,6 +57,8 @@ await db.query('select lh_private.seed_initial_exams($1)', [created.user_id]);
 try { ok(await pc.rpc('seed_default_rewards', {}), 'rewards'); } catch { /* evtl. schon da */ }
 ok(await cc.auth.signInWithPassword({ email: `${username}@kinder.lernheld.invalid`, password: pw }), 'child login');
 const examId = (await db.query('select id from exams where child_id = $1 order by exam_date limit 1', [created.user_id])).rows[0]?.id;
+// eine Prüfung morgen, damit der Lernplan (nächste 14 Tage) Aufgaben mit „Starten“/„Bearbeiten“ zeigt
+if (examId) { await db.query('update exams set exam_date = current_date + 1 where id = $1', [examId]); await db.query('select lh_private.regenerate_tasks($1)', [examId]); }
 await db.end();
 
 const sessionOf = async (c) => JSON.stringify((await c.auth.getSession()).data.session);

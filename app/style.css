@@ -153,7 +153,13 @@ input[type=color] { padding: .2rem; height: 46px; }
 .agenda-day { display: flex; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .agenda-date { width: 78px; flex: none; font-weight: 700; font-size: .9rem; }
 .agenda-date.today { color: var(--pri); }
-.agenda-item { padding: .25rem 0; }
+.agenda-item { padding: .35rem 0; }
+.agenda-item + .agenda-item { border-top: 1px dashed var(--line); }
+.agenda-line { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .45rem; }
+.agenda-title { min-width: 0; overflow-wrap: anywhere; }
+.agenda-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; margin-top: .3rem; }
+.agenda-edit { font-size: .8rem; font-weight: 600; color: var(--muted); text-decoration: none; padding: .3rem .2rem; margin-left: auto; }
+.agenda-edit:hover, .agenda-edit:focus-visible { color: var(--pri); text-decoration: underline; }
 .tasklist { list-style: none; padding: 0; margin: 0; }
 .tasklist li { display: flex; gap: .6rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--line); }
 .tasklist li.done b { text-decoration: line-through; color: var(--muted); }
