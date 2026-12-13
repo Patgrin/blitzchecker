@@ -51,7 +51,7 @@ export function photoStrip(photos, { onDelete, compareHint = true } = {}) {
         isPdf ? h('a', { class: 'pdf', href: url, target: '_blank', rel: 'noopener' }, 'PDF öffnen')
           : h('img', { src: url, alt: 'Nachweis', loading: 'lazy', onclick: () => lightbox(url) }),
         compareHint && p.duplicate_of && h('span', { class: 'dup', title: 'Diese Datei wurde schon einmal hochgeladen' }, 'Gleiche Datei wie früher – bitte prüfen'),
-        onDelete && h('button', { class: 'photo-del', title: 'Foto löschen', onclick: () => onDelete(p) }, '×'));
+        onDelete && h('button', { class: 'photo-del', type: 'button', title: 'Foto löschen', 'aria-label': 'Foto löschen', onclick: () => onDelete(p) }, '×'));
       wrap.append(tile);
     }
   }).catch(showError);
@@ -105,7 +105,7 @@ export function installHelp() {
   if (isStandalone()) return null;
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const box = h('details', { class: 'card install' }, h('summary', null, '📲 App auf dem Homebildschirm installieren'));
+  const box = h('details', { class: 'card install' }, h('summary', null, '📲 App auf dem Home-Bildschirm installieren'));
   if (ios) {
     box.append(h('ol', null,
       h('li', null, 'Diese Seite in ', h('b', null, 'Safari'), ' öffnen.'),

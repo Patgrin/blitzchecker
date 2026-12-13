@@ -67,21 +67,52 @@ export function toast(msg, type = 'info', ms = 3500) {
 export function showError(e) {
   console.error(e);
   if (e?.hint === 'PLUS') { window.dispatchEvent(new CustomEvent('plus-needed', { detail: e.message })); return; }
-  toast(e?.message || String(e), 'error', 5000);
+  toast(e?.message || (e == null ? 'Das hat leider nicht geklappt. Bitte erneut versuchen.' : String(e)), 'error', 5000);
 }
 
 /** Modaler Dialog. build(close) liefert den Inhalt; Rückgabe ist ein Promise mit dem close-Wert. */
+const openModals = [];
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+// Tastatur: Escape schließt den obersten Dialog, Tab bleibt im Dialog.
+document.addEventListener('keydown', (e) => {
+  const top = openModals.at(-1);
+  if (!top) return;
+  if (e.key === 'Escape') { e.preventDefault(); top.close(undefined); return; }
+  if (e.key !== 'Tab') return;
+  const items = [...top.box.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+  if (!items.length) { e.preventDefault(); top.box.focus(); return; }
+  const first = items[0], last = items.at(-1), cur = document.activeElement;
+  if (!top.box.contains(cur) || cur === top.box) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+});
+
 export function modal(build, { wide = false } = {}) {
   return new Promise((resolve) => {
     const back = h('div', { class: 'modal-back' });
-    const close = (v) => { back.remove(); document.body.classList.remove('modal-open'); resolve(v); };
-    const box = h('div', { class: `modal ${wide ? 'wide' : ''}`, role: 'dialog', 'aria-modal': 'true' });
+    const before = document.activeElement;
+    const entry = { box: null, close: null };
+    let closed = false;
+    const close = (v) => {
+      if (closed) return;
+      closed = true;
+      back.remove();
+      const i = openModals.indexOf(entry);
+      if (i >= 0) openModals.splice(i, 1);
+      if (!openModals.length) document.body.classList.remove('modal-open');
+      if (before?.isConnected) { try { before.focus({ preventScroll: true }); } catch { /* */ } }
+      resolve(v);
+    };
+    const box = h('div', { class: `modal ${wide ? 'wide' : ''}`, role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
+    entry.box = box; entry.close = close;
     back.addEventListener('click', (e) => { if (e.target === back) close(undefined); });
     box.append(build(close));
     back.append(box);
     document.body.append(back);
     document.body.classList.add('modal-open');
-    box.querySelector('input,textarea,select')?.focus();
+    openModals.push(entry);
+    // Fokus in den Dialog holen: erstes Eingabefeld, sonst der Dialog selbst (kein Knopf – Enter soll nichts auslösen)
+    (box.querySelector('input:not([type=checkbox]):not([type=file]),textarea,select') ?? box).focus({ preventScroll: true });
   });
 }
 
@@ -93,21 +124,29 @@ export function confirmDialog(text, { ok = 'OK', cancel = 'Abbrechen', danger = 
       h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, onclick: () => close(true) }, ok))));
 }
 
-/** Eingabedialog für Begründungen u. Ä. */
-export function promptDialog(title, { label = '', value = '', ok = 'Speichern', multiline = true, min = 3 } = {}) {
+/**
+ * Eingabedialog für Begründungen u. Ä. Liefert den Text oder null (abgebrochen).
+ * onSubmit(text) läuft vor dem Schließen: schlägt es fehl, bleibt der Dialog mit der Eingabe offen.
+ */
+export function promptDialog(title, { label = '', value = '', ok = 'Speichern', multiline = true, min = 3, check = null, onSubmit = null } = {}) {
   return modal((close) => {
     const input = multiline ? h('textarea', { rows: 3, maxlength: 500 }, value) : h('input', { value, maxlength: 200 });
-    const submit = () => {
-      if (input.value.trim().length < min) { input.classList.add('invalid'); input.focus(); return; }
-      close(input.value.trim());
+    input.setAttribute('aria-label', label || title);
+    const submit = async () => {
+      const v = multiline || !check ? input.value.trim() : input.value;
+      if (v.trim().length < min) { input.classList.add('invalid'); input.focus(); return; }
+      const problem = check?.(v);
+      if (problem) { input.classList.add('invalid'); input.focus(); throw new Error(problem); }
+      if (onSubmit) await onSubmit(v);
+      close(v);
     };
     return h('div', null,
       h('h3', null, title),
       label && h('label', { class: 'lbl' }, label), input,
       h('div', { class: 'row end' },
-        h('button', { class: 'btn ghost', onclick: () => close(null) }, 'Abbrechen'),
-        h('button', { class: 'btn primary', onclick: submit }, ok)));
-  });
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => close(null) }, 'Abbrechen'),
+        action(ok, submit, 'btn primary')));
+  }).then((v) => v ?? null);
 }
 
 /** Sperrt einen Knopf während der Ausführung (Schutz gegen Doppelklicks) */

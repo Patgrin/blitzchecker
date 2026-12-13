@@ -522,3 +522,102 @@ test('Noten 4–6: Eltern schalten weitere Noten frei, Kind kann sie einreichen'
   await rejects(rpc(f.parent, 'set_reward_rules', { p_points_per_block: 25, p_block_minutes: 20, p_grade_points: gp, p_max_grade: 7 }));
   await rejects(achievement(f, 'test', 7, { title: 'Test 7' }));
 });
+
+// --- Abnahme 12/2026 ---------------------------------------------------------
+test('Eltern löschen ein Nachweisfoto endgültig: Datei und Eintrag weg, Punkte und Freigabe unverändert; Kind und fremde Familie nicht', async () => {
+  const f = await makeFamily('del1');
+  const other = await makeFamily('del2');
+  const s = await sessionWithSeconds(f, 1200, { submit: false, noPhoto: false });
+  const jpeg = Buffer.from('ffd8ffe000104a46494600010100000100010000ffd9', 'hex');
+  const sha = (await import('node:crypto')).createHash('sha256').update(jpeg).digest('hex');
+  const photos = [];
+  for (let i = 0; i < 2; i++) {
+    const id = uuid(), path = `${f.familyId}/${f.childId}/${id}.jpg`;
+    assert.equal((await f.child.storage.from('proofs').upload(path, jpeg, { contentType: 'image/jpeg' })).error, null);
+    photos.push(await rpc(f.child, 'register_photo', { p_id: id, p_session: s, p_achievement: null, p_path: path, p_sha256: sha, p_mime: 'image/jpeg', p_size: jpeg.length }));
+  }
+  await rpc(f.child, 'session_submit', { p_session: s });
+  await approve(f, s, 1200);
+  const before = await overview(f);
+  const ledgerBefore = (await f.parent.from('ledger').select('id,points').eq('child_id', f.childId)).data;
+  // Kind (auch das eigene) und fremde Familie (Eltern wie Kind) dürfen nicht endgültig löschen
+  await rejects(rpc(f.child, 'delete_photo', { p_id: photos[0].id }), 'FORBIDDEN');
+  await rejects(rpc(other.parent, 'delete_photo', { p_id: photos[0].id }), 'FORBIDDEN');
+  await rejects(rpc(other.child, 'delete_photo', { p_id: photos[0].id }), 'FORBIDDEN');
+  await rejects(rpc(other.parent, 'remove_photo', { p_id: photos[0].id }));
+  await other.parent.storage.from('proofs').remove([photos[0].path]);
+  await other.child.storage.from('proofs').remove([photos[0].path]);
+  await f.child.storage.from('proofs').remove([photos[0].path]);
+  assert.ok((await f.parent.storage.from('proofs').download(photos[0].path)).data, 'Datei ist nach fremden Löschversuchen noch da');
+  assert.equal((await db().query('select count(*)::int n from photos where session_id = $1 and deleted_at is null', [s])).rows[0].n, 2);
+  // Eltern der Familie: erst die Datei, dann der Eintrag (so macht es die App)
+  const rm = await f.parent.storage.from('proofs').remove([photos[0].path]);
+  assert.equal(rm.error, null);
+  await rpc(f.parent, 'delete_photo', { p_id: photos[0].id });
+  assert.ok((await f.parent.storage.from('proofs').download(photos[0].path)).error, 'Datei ist gelöscht');
+  assert.equal((await db().query('select count(*)::int n from photos where id = $1', [photos[0].id])).rows[0].n, 0, 'Eintrag ist gelöscht');
+  assert.equal((await db().query('select count(*)::int n from photos where id = $1', [photos[1].id])).rows[0].n, 1, 'das andere Foto bleibt');
+  await rejects(rpc(f.parent, 'delete_photo', { p_id: photos[0].id }), 'NOT_FOUND');
+  // Punkte, Buchungen und Freigabe unverändert
+  const after = await overview(f);
+  assert.equal(after.balance, before.balance);
+  assert.equal(after.lifetime, before.lifetime);
+  assert.deepEqual((await f.parent.from('ledger').select('id,points').eq('child_id', f.childId)).data, ledgerBefore);
+  assert.equal((await f.parent.from('sessions').select('status').eq('id', s)).data[0].status, 'approved');
+});
+
+test('Kind sieht bei Auszahlungen keinen Eurobetrag – auch nicht bei anderer Umrechnung', async () => {
+  const f = await makeFamily('eur1');
+  await rpc(f.parent, 'grant_bonus', { p_id: uuid(), p_child: f.childId, p_points: 3000, p_reason: 'Startguthaben' });
+  await rpc(f.parent, 'set_payout_settings', { p_enabled: true, p_points_per_euro: 250, p_min: 500, p_step: 500 });
+  const p1 = uuid(), p2 = uuid();
+  await rpc(f.child, 'payout_request', { p_id: p1, p_points: 500 });
+  await rpc(f.parent, 'payout_decide', { p_id: p1, p_action: 'paid', p_note: null });
+  await rpc(f.child, 'payout_request', { p_id: p2, p_points: 1000 });
+  await rpc(f.parent, 'payout_decide', { p_id: p2, p_action: 'paid', p_note: 'Fürs Kino' });
+  const rows = (await f.child.from('ledger').select('kind,reason,points').eq('kind', 'payout').order('id')).data;
+  assert.deepEqual(rows.map((r) => [r.reason, r.points]), [['Taschengeld', -500], ['Fürs Kino', -1000]]);
+  for (const r of (await f.child.from('ledger').select('reason')).data) assert.doesNotMatch(r.reason ?? '', /€|EUR|Euro/i);
+  // Texte, die das Kind über die Übersicht bekommt, enthalten ebenfalls keinen Eurobetrag
+  assert.doesNotMatch(JSON.stringify(await rpc(f.child, 'child_overview', { p_child: f.childId })), /\d\s?€|Auszahlung \d/);
+  // Die Fehlermeldung zur Mindestmenge nennt Punkte, keine Euro
+  const e = await rejects(rpc(f.child, 'payout_request', { p_id: uuid(), p_points: 100 }));
+  assert.match(e.message, /Punkten/);
+  assert.doesNotMatch(e.message, /€|Euro/);
+});
+
+test('Nutzungsbedingungen: Zustimmung wird mit Textstand und Serverzeit gespeichert, nur für Eltern', async () => {
+  const f = await makeFamily('terms1');
+  const r = await rpc(f.parent, 'accept_terms', { p_version: '2026-12-13' });
+  assert.equal(r.terms_version, '2026-12-13');
+  assert.ok(Math.abs(Date.parse(r.terms_accepted_at) - Date.now()) < 60000);
+  // gleiche Fassung noch einmal: Zeitpunkt bleibt; neue Fassung: neuer Zeitpunkt
+  assert.equal((await rpc(f.parent, 'accept_terms', { p_version: '2026-12-13' })).terms_accepted_at, r.terms_accepted_at);
+  const r2 = await rpc(f.parent, 'accept_terms', { p_version: '2027-02-01' });
+  assert.equal(r2.terms_version, '2027-02-01');
+  assert.ok(Date.parse(r2.terms_accepted_at) >= Date.parse(r.terms_accepted_at));
+  await rejects(rpc(f.child, 'accept_terms', { p_version: '2026-12-13' }), 'FORBIDDEN');
+  await rejects(rpc(f.parent, 'accept_terms', { p_version: '  ' }));
+  // nicht direkt beschreibbar
+  const upd = await f.parent.from('members').update({ terms_version: 'x' }).eq('role', 'parent').select();
+  assert.ok(upd.error || upd.data.length === 0);
+});
+
+test('Passwörter aus Leerzeichen werden abgelehnt (Kinderkonto anlegen, zurücksetzen, Elternteil)', async () => {
+  const f = await makeFamily('pw1');
+  const invoke = async (body) => {
+    const res = await f.parent.functions.invoke('family-admin', { body });
+    return res.error ? JSON.parse(await res.error.context.text()) : res.data;
+  };
+  const blank = ' '.repeat(10);
+  assert.match((await invoke({ action: 'create_child', username: `kleer${Date.now() % 1e8}`, display_name: 'Leer', password: blank })).error, /Leerzeichen/);
+  assert.match((await invoke({ action: 'reset_child_password', child_id: f.childId, password: blank })).error, /Leerzeichen/);
+  assert.match((await invoke({ action: 'create_parent', email: `leer_${Date.now()}@example.com`, display_name: 'Leer', password: blank })).error, /Leerzeichen/);
+  assert.match((await invoke({ action: 'reset_child_password', child_id: f.childId, password: '   abc   ' })).error, /mindestens 8 Zeichen/);
+  // altes Passwort gilt weiter, ein ordentliches neues wird angenommen
+  assert.equal((await client().auth.signInWithPassword({ email: `${f.username}@kinder.lernheld.invalid`, password: 'Kind-Passwort-1' })).error, null);
+  assert.equal((await invoke({ action: 'reset_child_password', child_id: f.childId, password: 'Neues Passwort 1' })).ok, true);
+  // zweiter Elternteil mit schon registrierter Adresse: deutsche Meldung
+  const mail = (await f.parent.auth.getUser()).data.user.email;
+  assert.equal((await invoke({ action: 'create_parent', email: mail, display_name: 'Doppelt', password: 'Passwort-123' })).error, 'Diese E-Mail-Adresse ist schon registriert.');
+});

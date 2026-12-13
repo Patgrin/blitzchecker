@@ -160,7 +160,7 @@ export function plusCard() {
     const card = h('section', { class: 'card plus-card on' },
       h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Blitzchecker Plus ist aktiv')),
       !p.forever && p.billing_issue_at ? h('div', { class: 'plus-reason warn' },
-        h('p', null, `Die letzte Zahlung hat nicht geklappt. Bitte aktualisiere deine Zahlungsart, sonst endet Plus am ${until}.`),
+        h('p', null, `Die letzte Zahlung hat nicht geklappt. Bitte aktualisiert eure Zahlungsart, sonst endet Plus am ${until}.`),
         p.management_url ? h('a', { class: 'btn primary small', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, 'Zahlungsart aktualisieren') : null)
       : h('p', null, p.forever ? 'Dauerhaft freigeschaltet – danke, dass ihr von Anfang an dabei seid!'
         : !until ? 'Unbefristet freigeschaltet.'

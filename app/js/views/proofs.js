@@ -1,7 +1,10 @@
 // Nachweis-Editor: Foto aufnehmen / Bild auswählen, Vorschau, Drehen, Entfernen, Upload-Status.
-import { h, showError, confirmDialog } from '../ui.js';
+import { h, showError, confirmDialog, toast } from '../ui.js';
+import { blobIsVolatile } from '../store.js';
 import { MAX_PHOTOS, addLocal, rotateLocal, removeLocal, localPhotos, removeServerPhoto } from '../photos.js';
 import { photoStrip } from './common.js';
+
+let volatileWarned = false;
 
 export function proofEditor({ targetType, targetId, serverPhotos = [], editable = true, allowPdf = false, onChange }) {
   const root = h('div', { class: 'proofs' });
@@ -28,8 +31,8 @@ export function proofEditor({ targetType, targetId, serverPhotos = [], editable 
           isPdf ? h('div', { class: 'pdf' }, '📄 ', r.name ?? 'PDF') : h('img', { src: url, alt: 'Vorschau' }),
           h('span', { class: 'up-state' }, r.status === 'uploading' ? 'Lädt hoch …' : r.status === 'error' ? `Fehler: ${r.error ?? ''}` : 'Noch nicht gesendet'),
           editable && h('div', { class: 'photo-tools' },
-            !isPdf && h('button', { class: 'mini', title: 'Drehen', onclick: async () => { try { await rotateLocal(r.id); render(); } catch (e) { showError(e); } } }, '⟳ Drehen'),
-            h('button', { class: 'mini', title: 'Entfernen', onclick: async () => { await removeLocal(r.id); render(); onChange?.(); } }, '✕ Entfernen')));
+            !isPdf && h('button', { class: 'mini', type: 'button', title: 'Drehen', onclick: async () => { try { await rotateLocal(r.id); render(); } catch (e) { showError(e); } } }, '⟳ Drehen'),
+            h('button', { class: 'mini', type: 'button', title: 'Entfernen', onclick: async () => { try { await removeLocal(r.id); render(); onChange?.(); } catch (e) { showError(e); } } }, '✕ Entfernen')));
       })) : null,
       editable && count < MAX_PHOTOS ? h('div', { class: 'row wrap' },
         picker('📷 Foto aufnehmen', true), picker(allowPdf ? '🖼️ Bild/Datei auswählen' : '🖼️ Bild auswählen', false)) : null,
@@ -44,8 +47,13 @@ export function proofEditor({ targetType, targetId, serverPhotos = [], editable 
       const files = [...input.files];
       input.value = '';
       for (const file of files) {
-        try { await addLocal({ targetType, targetId, file, serverCount: serverPhotos.filter((p) => !p.deleted_at).length, allowPdf }); }
-        catch (e) { showError(e); break; }
+        try {
+          const rec = await addLocal({ targetType, targetId, file, serverCount: serverPhotos.filter((p) => !p.deleted_at).length, allowPdf });
+          if (blobIsVolatile(rec.id) && !volatileWarned) {
+            volatileWarned = true;
+            toast('Dieses Gerät kann Fotos gerade nicht zwischenspeichern (z. B. privater Modus). Bitte gleich abschicken – beim Neuladen der Seite gehen sie verloren.', 'info', 9000);
+          }
+        } catch (e) { showError(e); break; }
       }
       await render(); onChange?.();
     });

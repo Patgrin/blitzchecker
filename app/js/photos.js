@@ -65,7 +65,8 @@ export async function addLocal({ targetType, targetId, file, serverCount = 0, al
   const sha256 = await sha256Hex(file);
   const rec = { id: crypto.randomUUID(), targetType, targetId, original: file, rotation: 0, sha256,
     mime: isPdf ? 'application/pdf' : 'image/jpeg', status: 'local', created: Date.now(), name: file.name };
-  rec.blob = isPdf ? file : await renderImage(file, 0);
+  try { rec.blob = isPdf ? file : await renderImage(file, 0); }
+  catch (e) { console.error(e); throw new Error('Dieses Bild konnte nicht gelesen werden. Bitte ein anderes Foto wählen.'); }
   if (rec.blob.size > MAX_UPLOAD) throw new Error('Die Datei ist zu groß (max. 6 MB).');
   await blobPut(rec);
   return rec;
@@ -109,8 +110,24 @@ export async function uploadAll({ targetType, targetId, familyId, childId, onPro
     : `${failed} Fotos konnten nicht hochgeladen werden. Dein Entwurf ist gespeichert – bitte erneut versuchen.`);
 }
 
-/** Server-Foto entfernen (Kind: nur vor Einreichen; Eltern: jederzeit). Buchungen bleiben erhalten. */
+/**
+ * Eltern: Foto endgültig löschen – erst die Datei, dann den Eintrag. Schlägt der zweite Schritt fehl, bleibt der Eintrag
+ * sichtbar und das Löschen lässt sich wiederholen (es bleibt also nie eine Datei ohne Eintrag zurück).
+ */
+export async function deleteServerPhoto(photo) {
+  const { error } = await sb.storage.from('proofs').remove([photo.path]);
+  if (error) throw new Error('Das Foto konnte nicht gelöscht werden. Bitte später erneut versuchen.');
+  try { await call('delete_photo', { p_id: photo.id }); }
+  catch (e) {
+    // Server noch ohne delete_photo (während des Ausrollens): wie bisher als gelöscht markieren
+    if (e.network || ['FORBIDDEN', 'NOT_FOUND', 'AUTH', 'PLUS'].includes(e.hint)) throw e;
+    await call('remove_photo', { p_id: photo.id });
+  }
+}
+
+/** Kind: Server-Foto vor dem Einreichen entfernen. Buchungen bleiben erhalten. */
 export async function removeServerPhoto(photo) {
-  await call('remove_photo', { p_id: photo.id });
-  await sb.storage.from('proofs').remove([photo.path]);
+  await call('remove_photo', { p_id: photo.id });   // Eintrag als gelöscht markieren (prüft Rolle und Familie)
+  const { error } = await sb.storage.from('proofs').remove([photo.path]);   // Datei selbst entfernen
+  if (error) throw new Error('Das Foto ist ausgeblendet, die Datei konnte aber noch nicht gelöscht werden. Bitte gleich noch einmal auf Löschen tippen.');
 }

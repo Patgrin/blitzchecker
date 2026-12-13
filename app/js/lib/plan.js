@@ -28,11 +28,18 @@ export function examLabel(exam, subject) {
   return `${code} ${t}`.trim();
 }
 
+/** Termin für Sätze, ohne Artikel (passt für „die Schularbeit“ wie „der Test“): „Vokabeltest (Englisch)“ */
+export function examPhrase(exam, subject) {
+  const kind = KIND_LABEL[exam.kind] ?? exam.kind;
+  const t = exam.title && exam.title !== kind ? exam.title : kind;
+  return subject?.name ? `${t} (${subject.name})` : t;
+}
+
 export function prepPrompt(exam, subject, daysLeft) {
-  const label = examLabel(exam, subject);
-  if (daysLeft === 0) return `Heute ist dein ${label}. Viel Erfolg!`;
-  if (daysLeft === 1) return `Morgen ist dein ${label}. Eine kurze Wiederholung reicht.`;
-  return `Dein ${label} ist ${relDays(daysLeft)}. Starte heute mit einer kurzen Lerneinheit.`;
+  const what = examPhrase(exam, subject);
+  if (daysLeft === 0) return `Heute steht an: ${what}. Viel Erfolg!`;
+  if (daysLeft === 1) return `Morgen steht an: ${what}. Eine kurze Wiederholung reicht.`;
+  return `${what} ist ${relDays(daysLeft)}. Starte heute mit einer kurzen Lerneinheit.`;
 }
 
 /**

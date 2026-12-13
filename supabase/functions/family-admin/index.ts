@@ -24,6 +24,14 @@ function json(req: Request, status: number, body: unknown) {
 
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
 
+/** Mindestens 8 Zeichen; ein Passwort aus lauter Leerzeichen ist keines. */
+function passwordProblem(password: string): string | null {
+  if (password.length < 8) return "Passwort: mindestens 8 Zeichen.";
+  if (!password.trim()) return "Das Passwort darf nicht nur aus Leerzeichen bestehen.";
+  if (password.trim().length < 8) return "Passwort: mindestens 8 Zeichen – Leerzeichen am Anfang und Ende zählen nicht.";
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, 405, { error: "Methode nicht erlaubt." });
@@ -51,7 +59,8 @@ Deno.serve(async (req) => {
       const password = String(body.password ?? "");
       if (!USERNAME_RE.test(username)) return json(req, 400, { error: "Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Bindestrich, Unterstrich." });
       if (!name) return json(req, 400, { error: "Bitte einen Namen angeben." });
-      if (password.length < 8) return json(req, 400, { error: "Passwort: mindestens 8 Zeichen." });
+      const pwError = passwordProblem(password);
+      if (pwError) return json(req, 400, { error: pwError });
       const chk = await admin.rpc("admin_can_add", { p_parent: caller, p_role: "child" });
       if (chk.error) return json(req, 403, { error: chk.error.message, hint: chk.error.hint });
       const created = await admin.auth.admin.createUser({
@@ -75,7 +84,8 @@ Deno.serve(async (req) => {
     if (action === "reset_child_password") {
       const child = String(body.child_id ?? "");
       const password = String(body.password ?? "");
-      if (password.length < 8) return json(req, 400, { error: "Passwort: mindestens 8 Zeichen." });
+      const pwError = passwordProblem(password);
+      if (pwError) return json(req, 400, { error: pwError });
       const chk = await admin.rpc("admin_assert_parent", { p_parent: caller, p_child: child });
       if (chk.error) return json(req, 403, { error: chk.error.message });
       const upd = await admin.auth.admin.updateUserById(child, { password });
@@ -88,11 +98,16 @@ Deno.serve(async (req) => {
       const name = String(body.display_name ?? "").trim();
       const password = String(body.password ?? "");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(req, 400, { error: "Bitte eine gültige E-Mail-Adresse angeben." });
-      if (password.length < 8) return json(req, 400, { error: "Passwort: mindestens 8 Zeichen." });
+      const pwError = passwordProblem(password);
+      if (pwError) return json(req, 400, { error: pwError });
       const chk = await admin.rpc("admin_can_add", { p_parent: caller, p_role: "parent" });
       if (chk.error) return json(req, 403, { error: chk.error.message, hint: chk.error.hint });
       const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-      if (created.error || !created.data.user) return json(req, 400, { error: created.error?.message ?? "Fehler" });
+      if (created.error || !created.data.user) {
+        const msg = /already|registered|exists/i.test(created.error?.message ?? "") ? "Diese E-Mail-Adresse ist schon registriert." : "Das Konto konnte nicht angelegt werden. Bitte die Angaben prüfen.";
+        console.error("create_parent", created.error?.message);
+        return json(req, 400, { error: msg });
+      }
       const reg = await admin.rpc("admin_register_member", {
         p_parent: caller, p_user: created.data.user.id, p_role: "parent", p_display_name: name || email, p_username: null,
       });

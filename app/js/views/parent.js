@@ -1,14 +1,15 @@
 // Elternansicht: Prüfliste, Auszahlungen, Buchungen, Termine, Übersicht, Verwaltung.
 import { h, action, go, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, query, plain } from '../ui.js';
-import { call, rows, sb, adminAction, serverNow } from '../api.js';
+import { call, rows, sb, adminAction, serverNow, authMessage, passwordProblem } from '../api.js';
 import { todayISO, fmtDate, fmtDateTime, addDays, monthName, prepStart } from '../lib/dates.js';
-import { duration, euro, fmtPoints, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, timePoints, FLAG_LABEL } from '../lib/points.js';
+import { duration, euro, fmtPoints, plural, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, timePoints, FLAG_LABEL } from '../lib/points.js';
 import { examLabel, leadOf } from '../lib/plan.js';
 import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, photoStrip, sessionSummary, achievementTitle, memberName, children, loadBase, ruleExplanation, installHelp, downloadCsv } from './common.js';
 import { calendarView, examPage } from './child.js';
 import { pushCard } from '../push.js';
 import { startTour } from '../tour.js';
-import { isPlus, requirePlus, plusBadge, plusCard, plusDialog } from '../plus.js';
+import { isPlus, requirePlus, plusBadge, plusCard, plusDialog, applyPlus } from '../plus.js';
+import { deleteServerPhoto } from '../photos.js';
 
 const fam = () => state.family;
 
@@ -22,12 +23,18 @@ function childPicker(onChange) {
   if (kids.length <= 1) return null;
   const sel = select(kids.map((k) => [k.user_id, k.display_name]), selectedChild());
   sel.addEventListener('change', () => { localStorage.setItem('lh-child', sel.value); onChange(); });
-  return h('div', { class: 'row' }, h('span', { class: 'lbl' }, 'Kind:'), sel);
+  return h('label', { class: 'row' }, h('span', { class: 'lbl' }, 'Kind:'), sel);
 }
+
+/** Eltern: einzelnes Nachweisfoto endgültig entfernen (Datei und Eintrag). Punkte und Freigaben bleiben unverändert. */
+const deletePhoto = (after) => async (p) => {
+  if (!(await confirmDialog('Dieses Foto endgültig löschen? Punkte und Freigaben bleiben unverändert.', { ok: 'Löschen', danger: true }))) return;
+  try { await deleteServerPhoto(p); toast('Foto gelöscht', 'ok'); after?.(); } catch (e) { showError(e); }
+};
 function needChild(view) {
   if (selectedChild()) return false;
   view.replaceChildren(h('section', { class: 'card' }, h('h2', null, 'Willkommen!'),
-    h('p', null, 'Lege zuerst ein Kinderkonto an. Danach trägst du unter 📅 Termine die nächsten Schularbeiten und Tests ein – die Vorbereitung plant Blitzchecker automatisch.'),
+    h('p', null, 'Legt zuerst ein Kinderkonto an. Danach tragt ihr unter 📅 Termine die nächsten Schularbeiten und Tests ein – die Vorbereitung plant Blitzchecker automatisch.'),
     h('a', { class: 'btn primary', href: '#/verwaltung' }, 'Kinderkonto anlegen')));
   return true;
 }
@@ -49,7 +56,7 @@ export async function parentReview(view) {
   const reload = () => parentReview(view);
   view.replaceChildren(
     h('h1', null, 'Prüfliste'),
-    payouts.length || wishes.length ? h('a', { class: 'card alert', href: '#/auszahlungen' }, `🎁 ${payouts.length + wishes.length} offene(r) Wunsch/Auszahlung`) : null,
+    payouts.length || wishes.length ? h('a', { class: 'card alert', href: '#/auszahlungen' }, `🎁 ${plural(payouts.length + wishes.length, 'offener Wunsch', 'offene Wünsche')}`) : null,
     !sessions.length && !achs.length ? empty('Alles erledigt – nichts zu prüfen. 👍') : null,
     ...sessions.map((s) => sessionReviewCard(s, photos.filter((p) => p.session_id === s.id), reload)),
     ...achs.map((a) => achievementReviewCard(a, photos.filter((p) => p.achievement_id === a.id), reload)),
@@ -67,7 +74,7 @@ function sessionReviewCard(s, photos, reload) {
     s.flags.some((f) => f === 'offline' || f === 'conflict') ? h('p', { class: 'warn small' }, 'Zeiten wurden offline auf dem Gerät erfasst' + (s.flags.includes('conflict') ? ' und waren widersprüchlich (angepasst)' : '') + '. Bitte prüfen.') : null,
     s.note ? h('p', null, '„', s.note, '“') : null,
     s.no_photo ? h('p', { class: 'info' }, '🗣️ Ohne Foto – bitte persönlich bestätigen: ', h('b', null, s.no_photo_desc)) : null,
-    photos.length ? photoStrip(photos) : (s.no_photo ? null : h('p', { class: 'muted' }, 'Keine Fotos.')),
+    photos.length ? photoStrip(photos, { onDelete: deletePhoto(reload) }) : (s.no_photo ? null : h('p', { class: 'muted' }, 'Keine Fotos.')),
     compare,
     h('div', { class: 'row wrap end' },
       h('button', { class: 'btn ghost small', onclick: async () => {
@@ -78,14 +85,16 @@ function sessionReviewCard(s, photos, reload) {
           prev.length ? prev.map((x) => h('div', null, sessionSummary(x), photoStrip(pp.filter((p) => p.session_id === x.id), { compareHint: false }))) : empty('Keine früheren Einheiten.')));
       } }, 'Mit früheren vergleichen', isPlus() ? null : plusBadge()),
       action('Rückfrage', async () => {
-        const m = await promptDialog('Rückfrage stellen', { label: 'Was soll ergänzt werden?', ok: 'Senden' });
+        const m = await promptDialog('Rückfrage stellen', { label: 'Was soll ergänzt werden?', ok: 'Senden',
+          onSubmit: (t) => call('review_session', { p_session: s.id, p_action: 'query', p_message: t }) });
         if (!m) return;
-        await call('review_session', { p_session: s.id, p_action: 'query', p_message: m }); toast('Rückfrage gesendet'); reload();
+        toast('Rückfrage gesendet'); reload();
       }, 'btn secondary'),
       action('Ablehnen', async () => {
-        const m = await promptDialog('Ablehnen', { label: 'Kurze Erklärung für dein Kind', ok: 'Ablehnen' });
+        const m = await promptDialog('Ablehnen', { label: 'Kurze Erklärung für euer Kind', ok: 'Ablehnen',
+          onSubmit: (t) => call('review_session', { p_session: s.id, p_action: 'rejected', p_message: t }) });
         if (!m) return;
-        await call('review_session', { p_session: s.id, p_action: 'rejected', p_message: m }); toast('Abgelehnt'); reload();
+        toast('Abgelehnt'); reload();
       }, 'btn ghost'),
       action('✅ Freigeben …', () => approveSessionDialog(s, reload), 'btn primary')));
 }
@@ -125,24 +134,23 @@ async function approveSessionDialog(s, reload) {
       needAck ? h('label', { class: 'check warn' }, ack, ` Ich habe die markierte Dauer/Zeit ausdrücklich geprüft (${s.flags.map((f) => FLAG_LABEL[f]).join(', ')}).`) : null,
       prev,
       h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-        h('button', { class: 'btn primary', onclick: () => {
-          if (needAck && !ack.checked) { toast('Bitte die Prüfung bestätigen.', 'error'); return; }
-          if (changed && reason.value.trim().length < 3) { toast('Bitte einen Grund angeben.', 'error'); reason.focus(); return; }
-          close({ seconds: secs(), reason: changed ? reason.value.trim() : null, ack: ack.checked });
-        } }, 'Freigeben')));
+        action('Freigeben', async () => {
+          if (needAck && !ack.checked) throw new Error('Bitte die Prüfung bestätigen.');
+          if (changed && !(+min.value >= 0 && +min.value <= 1440)) { min.focus(); throw new Error('Bitte eine Lernzeit zwischen 0 und 1.440 Minuten eingeben.'); }
+          if (changed && reason.value.trim().length < 3) { reason.focus(); throw new Error('Bitte einen Grund angeben.'); }
+          // Erst nach der Antwort des Servers schließen: bei einem Fehler bleiben die Eingaben erhalten
+          close(await call('approve_session', { p_session: s.id, p_confirmed_seconds: secs(), p_correction_reason: changed ? reason.value.trim() : null, p_ack_flags: ack.checked }));
+        }, 'btn primary')));
   });
   if (!result) return;
-  try {
-    const r = await call('approve_session', { p_session: s.id, p_confirmed_seconds: result.seconds, p_correction_reason: result.reason, p_ack_flags: result.ack });
-    toast(`Freigegeben${r.points_awarded ? ` – ${fmtPoints(r.points_awarded)} Punkte gutgeschrieben` : ' – Zeit dem Restzeit-Konto gutgeschrieben'}`, 'ok');
-  } catch (e) { showError(e); }
+  toast(`Freigegeben${result.points_awarded ? ` – ${fmtPoints(result.points_awarded)} Punkte gutgeschrieben` : ' – Zeit dem Restzeit-Konto gutgeschrieben'}`, 'ok');
   reload();
 }
 
 function achievementReviewCard(a, photos, reload) {
   const dupBox = h('div');
   call('achievement_duplicates', { p_id: a.id }).then((d) => {
-    if (d?.length) dupBox.replaceChildren(h('p', { class: 'warn small' }, `⚠️ Mögliche Doppeleinreichung: ${d.length} Eintrag/Einträge mit gleichem Fach, Typ, Titel und Datum (${d.map((x) => STATUS_LABEL[x.status]).join(', ')}).`));
+    if (d?.length) dupBox.replaceChildren(h('p', { class: 'warn small' }, `⚠️ Mögliche Doppeleinreichung: ${plural(d.length, 'weiterer Eintrag', 'weitere Einträge')} mit gleichem Fach, Typ, Titel und Datum (${d.map((x) => STATUS_LABEL[x.status]).join(', ')}).`));
   }).catch(() => {});
   return h('section', { class: 'card review' },
     h('div', { class: 'row between' }, h('b', null, `🏆 ${memberName(a.child_id)} – ${achievementTitle(a)}`), statusBadge(a.status)),
@@ -151,20 +159,25 @@ function achievementReviewCard(a, photos, reload) {
     dupBox,
     a.proof_in_person ? h('p', { class: 'info' }, '🗣️ Nachweis wird persönlich gezeigt.') : null,
     a.proof_seen_note ? h('p', { class: 'ok small' }, '✔ ', a.proof_seen_note) : null,
-    photoStrip(photos),
+    photoStrip(photos, { onDelete: deletePhoto(reload) }),
     h('div', { class: 'row wrap end' },
       action('Persönlich eingesehen', async () => {
-        const n = await promptDialog('Nachweis persönlich eingesehen', { label: 'Notiz (optional)', value: 'Original persönlich eingesehen', min: 0 });
+        const n = await promptDialog('Nachweis persönlich eingesehen', { label: 'Notiz (optional)', value: 'Original persönlich eingesehen', min: 0,
+          onSubmit: (t) => call('achievement_proof_seen', { p_id: a.id, p_note: t }) });
         if (n === null) return;
-        await call('achievement_proof_seen', { p_id: a.id, p_note: n }); reload();
+        reload();
       }, 'btn ghost small'),
       action('Rückfrage', async () => {
-        const m = await promptDialog('Rückfrage stellen', { ok: 'Senden' }); if (!m) return;
-        await call('review_achievement', { p_id: a.id, p_action: 'query', p_message: m }); reload();
+        const m = await promptDialog('Rückfrage stellen', { label: 'Was soll ergänzt werden?', ok: 'Senden',
+          onSubmit: (t) => call('review_achievement', { p_id: a.id, p_action: 'query', p_message: t }) });
+        if (!m) return;
+        toast('Rückfrage gesendet'); reload();
       }, 'btn secondary'),
       action('Ablehnen', async () => {
-        const m = await promptDialog('Ablehnen', { label: 'Kurze Erklärung', ok: 'Ablehnen' }); if (!m) return;
-        await call('review_achievement', { p_id: a.id, p_action: 'rejected', p_message: m }); reload();
+        const m = await promptDialog('Ablehnen', { label: 'Kurze Erklärung für euer Kind', ok: 'Ablehnen',
+          onSubmit: (t) => call('review_achievement', { p_id: a.id, p_action: 'rejected', p_message: t }) });
+        if (!m) return;
+        toast('Abgelehnt'); reload();
       }, 'btn ghost'),
       action('✅ Freigeben …', async () => {
         const dups = await call('achievement_duplicates', { p_id: a.id });
@@ -179,11 +192,14 @@ function achievementReviewCard(a, photos, reload) {
                 h('br'), h('small', { class: 'muted' }, 'Gilt die aktuelle Regel mehr, wird der höhere Wert gutgeschrieben.')),
             approvedDup ? h('label', { class: 'check warn' }, ack, ' Eine gleiche Leistung wurde bereits freigegeben. Ich habe geprüft, dass es sich um eine andere handelt.') : null,
             h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-              h('button', { class: 'btn primary', onclick: () => { if (a.ungraded && reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim(), ack: ack.checked }); } }, 'Freigeben')));
+              action('Freigeben', async () => {
+                if (a.ungraded && reasonMissing(reason)) return;
+                if (a.ungraded && !(Number.isInteger(+pts.value) && +pts.value >= 0)) { pts.focus(); throw new Error('Bitte ganze Punkte eingeben (0 oder mehr).'); }
+                close(await call('approve_achievement', { p_id: a.id, p_points: a.ungraded ? +pts.value : null, p_reason: a.ungraded ? reason.value.trim() : null, p_ack_duplicate: ack.checked }));
+              }, 'btn primary')));
         });
         if (!r) return;
-        const res = await call('approve_achievement', { p_id: a.id, p_points: a.ungraded ? r.points : null, p_reason: a.ungraded ? r.reason : null, p_ack_duplicate: r.ack });
-        toast(`Freigegeben – ${fmtPoints(res.points_awarded)} Punkte`, 'ok'); reload();
+        toast(`Freigegeben – ${fmtPoints(r.points_awarded)} Punkte`, 'ok'); reload();
       }, 'btn primary')));
 }
 
@@ -215,8 +231,10 @@ export async function parentPayouts(view) {
       h('p', { class: 'muted small' }, `${fmtPoints(w.points)} Punkte${w.minutes ? ` · ${w.minutes} min Bildschirmzeit` : ''}`),
       h('div', { class: 'row end wrap' },
         action('Noch nicht', async () => {
-          const m = await promptDialog('Wunsch ablehnen', { label: 'Kurze Erklärung (z. B. „Heute nicht, gern am Wochenende“) – die Punkte werden wieder frei', ok: 'Ablehnen' }); if (!m) return;
-          await call('reward_decide', { p_id: w.id, p_action: 'rejected', p_note: m }); reload();
+          const m = await promptDialog('Wunsch ablehnen', { label: 'Kurze Erklärung (z. B. „Heute nicht, gern am Wochenende“) – die Punkte werden wieder frei', ok: 'Ablehnen',
+            onSubmit: (t) => call('reward_decide', { p_id: w.id, p_action: 'rejected', p_note: t }) });
+          if (!m) return;
+          reload();
         }, 'btn ghost'),
         action('🎉 Erhalten', async () => {
           await call('reward_decide', { p_id: w.id, p_action: 'given', p_note: null }); toast('Eingelöst', 'ok'); reload();
@@ -226,8 +244,10 @@ export async function parentPayouts(view) {
       h('p', { class: 'info' }, `Umgerechnet: ${euro(r.points, fam().points_per_euro)} auszahlen (${fmtPoints(fam().points_per_euro)} Punkte = 1 €)`),
       h('div', { class: 'row end wrap' },
         action('Ablehnen', async () => {
-          const m = await promptDialog('Anfrage ablehnen', { label: 'Kurze Erklärung (Punkte werden wieder frei)', ok: 'Ablehnen' }); if (!m) return;
-          await call('payout_decide', { p_id: r.id, p_action: 'rejected', p_note: m }); reload();
+          const m = await promptDialog('Anfrage ablehnen', { label: 'Kurze Erklärung (Punkte werden wieder frei)', ok: 'Ablehnen',
+            onSubmit: (t) => call('payout_decide', { p_id: r.id, p_action: 'rejected', p_note: t }) });
+          if (!m) return;
+          reload();
         }, 'btn ghost'),
         action('💶 Ausgezahlt', async () => {
           if (!(await confirmDialog(`Bestätigen, dass ${euro(r.points, fam().points_per_euro)} (${fmtPoints(r.points)} Punkte) an ${memberName(r.child_id)} ausgezahlt wurden? Die Punkte werden einmalig abgebucht.`, { ok: 'Ausgezahlt' }))) return;
@@ -274,8 +294,9 @@ function payoutSettingsCard() {
     h('label', { class: 'check' }, on, ' Taschengeld-Auszahlung erlauben'),
     box,
     action('Speichern', async () => {
-      const who = await call('set_payout_settings', { p_enabled: on.checked, p_points_per_euro: Math.round(+ppe.value), p_min: Math.round(+min.value), p_step: Math.round(+step.value) });
-      state.family = who.family; toast('Gespeichert', 'ok');
+      for (const el of [ppe, min, step]) if (on.checked && !(+el.value >= 1)) { el.focus(); throw new Error('Bitte überall eine Zahl ab 1 eintragen.'); }
+      const who = await call('set_payout_settings', { p_enabled: on.checked, p_points_per_euro: Math.round(+ppe.value) || 100, p_min: Math.round(+min.value) || 1, p_step: Math.round(+step.value) || 1 });
+      state.family = who.family; applyPlus(who); toast('Gespeichert', 'ok');
     }, 'btn primary'));
 }
 
@@ -315,20 +336,20 @@ async function editReward(r, rule, reload) {
       h('div', { class: 'row end' },
         r ? h('button', { class: 'btn danger', onclick: () => close({ del: true }) }, 'Löschen') : null,
         h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-        h('button', { class: 'btn primary', onclick: () => {
-          if (!title.value.trim()) { toast('Bitte einen Namen angeben.', 'error'); title.focus(); return; }
-          close({ emoji: emoji.value, title: title.value.trim(), kind: kind.value, minutes: kind.value === 'screen' ? Math.round(+screenMin.value) : null, cost: Math.round(+cost.value), active: active.checked });
-        } }, 'Speichern')));
+        action('Speichern', async () => {
+          if (!title.value.trim()) { title.focus(); throw new Error('Bitte einen Namen angeben.'); }
+          if (!(Math.round(+cost.value) >= 1)) { cost.focus(); throw new Error('Bitte Punkte ab 1 eintragen.'); }
+          await call('upsert_reward', { p_id: r?.id ?? null, p_title: title.value.trim(), p_emoji: emoji.value, p_kind: kind.value,
+            p_minutes: kind.value === 'screen' ? Math.round(+screenMin.value) : null, p_cost: Math.round(+cost.value), p_active: active.checked, p_sort: r?.sort ?? null });
+          close({ saved: true });
+        }, 'btn primary')));
   });
   if (!res) return;
   try {
     if (res.del) {
       if (!(await confirmDialog(`„${r.title}“ löschen? Offene Wünsche bleiben erhalten.`, { ok: 'Löschen', danger: true }))) return;
       await call('delete_reward', { p_id: r.id });
-    } else {
-      await call('upsert_reward', { p_id: r?.id ?? null, p_title: res.title, p_emoji: res.emoji, p_kind: res.kind, p_minutes: res.minutes, p_cost: res.cost, p_active: res.active, p_sort: r?.sort ?? null });
-      toast('Gespeichert', 'ok');
-    }
+    } else toast('Gespeichert', 'ok');
     reload();
   } catch (e) { showError(e); }
 }
@@ -348,19 +369,26 @@ export async function parentLedger(view) {
   const reload = () => parentLedger(view);
 
   const bonus = async () => {
+    const bonusId = crypto.randomUUID();   // eine Kennung je Dialog: ein zweiter Versuch bucht nicht doppelt
     const r = await modal((close) => {
       const pts = h('input', { type: 'number', min: 1, step: 1, value: 100 });
       const reason = h('textarea', { rows: 2, placeholder: 'z. B. Großer Fortschritt beim Lesen' });
       return h('div', null, h('h3', null, '🎁 Bonus vergeben'), field('Punkte', pts, `Zum Vergleich: ${state.rule.time_points_per_block} Punkte = ${Math.round(state.rule.time_block_seconds / 60)} min Lernen`), field('Begründung (Pflicht)', reason),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gutschreiben')));
+          action('Gutschreiben', async () => {
+            if (!(Number.isInteger(+pts.value) && +pts.value >= 1)) { pts.focus(); throw new Error('Bitte ganze Punkte ab 1 eingeben.'); }
+            if (reasonMissing(reason)) return;
+            await call('grant_bonus', { p_id: bonusId, p_child: child, p_points: +pts.value, p_reason: reason.value.trim() });
+            close(true);
+          }, 'btn primary')));
     });
     if (!r) return;
-    await call('grant_bonus', { p_id: crypto.randomUUID(), p_child: child, p_points: r.points, p_reason: r.reason }).then(() => toast('Bonus gutgeschrieben', 'ok')).catch(showError);
+    toast('Bonus gutgeschrieben', 'ok');
     reload();
   };
   const manual = async () => {
     const plan = await rows(sb.from('exams').select('*').eq('child_id', child).order('exam_date'));
+    const manualId = crypto.randomUUID();
     const r = await modal((close) => {
       const subj = select(state.subjects.map((s) => [s.id, s.name]), state.subjects[0]?.id);
       const goal = h('input', { maxlength: 120, placeholder: 'Thema' });
@@ -371,11 +399,17 @@ export async function parentLedger(view) {
       return h('div', null, h('h3', null, 'Lerneinheit nachtragen'), h('p', { class: 'muted small' }, 'Wird als „manuell nachgetragen“ gekennzeichnet und sofort bestätigt.'),
         field('Fach', subj), field('Thema', goal), field('Lerntag', date), field('Aktive Minuten', min), field('Termin', exam), field('Grund (Pflicht)', reason),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => { if (reasonMissing(reason)) return; close({ subj: subj.value, goal: goal.value, date: date.value, sec: Math.round(+min.value * 60), exam: exam.value || null, reason: reason.value.trim() }); } }, 'Nachtragen')));
+          action('Nachtragen', async () => {
+            if (!date.value) { date.focus(); throw new Error('Bitte den Lerntag wählen.'); }
+            if (!(+min.value >= 1 && +min.value <= 1440)) { min.focus(); throw new Error('Bitte 1 bis 1.440 Minuten eingeben.'); }
+            if (reasonMissing(reason)) return;
+            await call('parent_add_session', { p_id: manualId, p_child: child, p_subject: subj.value, p_goal: goal.value || 'Nachgetragen', p_learn_date: date.value,
+              p_seconds: Math.round(+min.value * 60), p_reason: reason.value.trim(), p_exam: exam.value || null });
+            close(true);
+          }, 'btn primary')));
     });
     if (!r) return;
-    await call('parent_add_session', { p_id: crypto.randomUUID(), p_child: child, p_subject: r.subj, p_goal: r.goal || 'Nachgetragen', p_learn_date: r.date, p_seconds: r.sec, p_reason: r.reason, p_exam: r.exam })
-      .then(() => toast('Nachgetragen', 'ok')).catch(showError);
+    toast('Nachgetragen', 'ok');
     reload();
   };
   const exportLedger = () => downloadCsv(`blitzchecker-buchungen-${todayISO()}.csv`,
@@ -405,6 +439,7 @@ export async function parentLedger(view) {
       h('div', { class: 'grow' }, h('b', null, `#${l.id} ${LEDGER_LABEL[l.kind]}`), h('div', { class: 'muted small' }, fmtDateTime(l.created_at), l.reason ? ` · ${l.reason}` : '', l.reverses ? ` · berichtigt #${l.reverses}` : '')),
       h('div', { class: 'right' }, h('b', null, `${l.points > 0 ? '+' : ''}${fmtPoints(l.points)}`), h('small', { class: 'muted' }, `Saldo ${fmtPoints(l.balance_after)}`),
         l.kind !== 'correction' && !(reversed.get(l.id) && (l.points + reversed.get(l.id) === 0)) ? h('button', { class: 'mini', onclick: async () => {
+          const reverseId = crypto.randomUUID();
           const r = await modal((close) => {
             const pts = h('input', { type: 'number', min: 1, max: Math.abs(l.points), value: Math.abs(l.points + (reversed.get(l.id) ?? 0)) });
             const reason = h('textarea', { rows: 2, placeholder: 'z. B. Versehentlich doppelt gebucht' });
@@ -412,20 +447,57 @@ export async function parentLedger(view) {
               ['payout', 'reward'].includes(l.kind) ? h('p', null, 'Die irrtümlich gebuchte Auszahlung/Belohnung wird vollständig zurückgegeben.') : field('Punkte zurücknehmen', pts),
               field('Begründung (Pflicht)', reason),
               h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-                h('button', { class: 'btn danger', onclick: () => { if (reasonMissing(reason)) return; close({ points: +pts.value, reason: reason.value.trim() }); } }, 'Gegenbuchen')));
+                action('Gegenbuchen', async () => {
+                  const whole = ['payout', 'reward'].includes(l.kind);
+                  if (!whole && !(Number.isInteger(+pts.value) && +pts.value >= 1)) { pts.focus(); throw new Error('Bitte ganze Punkte ab 1 eingeben.'); }
+                  if (reasonMissing(reason)) return;
+                  await call('reverse_ledger', { p_id: reverseId, p_entry: l.id, p_points: whole ? null : +pts.value, p_reason: reason.value.trim() });
+                  close(true);
+                }, 'btn danger')));
           });
           if (!r) return;
-          await call('reverse_ledger', { p_id: crypto.randomUUID(), p_entry: l.id, p_points: ['payout', 'reward'].includes(l.kind) ? null : r.points, p_reason: r.reason }).catch(showError);
+          toast('Gegenbuchung gebucht', 'ok');
           reload();
         } }, 'Gegenbuchung') : null)))),
+    photoManager(child),
   );
+}
+
+/** Alle gespeicherten Nachweisfotos eines Kindes, damit Eltern einzelne jederzeit löschen können. */
+function photoManager(child) {
+  const body = h('div');
+  const load = async () => {
+    const photos = await rows(sb.from('photos').select('*').eq('child_id', child).is('deleted_at', null).order('created_at', { ascending: false }).limit(60));
+    if (!photos.length) { body.replaceChildren(empty('Keine Nachweisfotos gespeichert.')); return; }
+    const sids = [...new Set(photos.map((p) => p.session_id).filter(Boolean))], aids = [...new Set(photos.map((p) => p.achievement_id).filter(Boolean))];
+    const [ss, as] = await Promise.all([
+      sids.length ? rows(sb.from('sessions').select('id,goal,learn_date,subject_id').in('id', sids)) : [],
+      aids.length ? rows(sb.from('achievements').select('id,title,kind,achieved_on,subject_id').in('id', aids)) : [],
+    ]);
+    const groups = new Map();
+    for (const p of photos) {
+      const key = p.session_id ?? p.achievement_id;
+      if (!groups.has(key)) {
+        const s = ss.find((x) => x.id === p.session_id), a = as.find((x) => x.id === p.achievement_id);
+        groups.set(key, { photos: [], head: s ? [subjectChip(s.subject_id), ' ', h('b', null, s.goal), h('span', { class: 'muted small' }, ` · Lerneinheit vom ${fmtDate(s.learn_date)}`)]
+          : a ? [subjectChip(a.subject_id), ' ', h('b', null, achievementTitle(a)), h('span', { class: 'muted small' }, ` · Leistung vom ${fmtDate(a.achieved_on)}`)] : ['Nachweis'] });
+      }
+      groups.get(key).photos.push(p);
+    }
+    body.replaceChildren([...groups.values()].map((g) => h('div', { class: 'photo-group' }, h('div', null, g.head), photoStrip(g.photos, { compareHint: false, onDelete: deletePhoto(() => load().catch(showError)) }))),
+      photos.length === 60 ? h('p', { class: 'muted small' }, 'Angezeigt werden die 60 neuesten Fotos.') : null);
+  };
+  const det = h('details', { class: 'card photo-admin' }, h('summary', null, '📷 Nachweisfotos verwalten'),
+    h('p', { class: 'muted small' }, 'Hier könnt ihr einzelne Fotos endgültig löschen. Punkte und Freigaben bleiben unverändert.'), body);
+  det.addEventListener('toggle', () => { if (det.open) { body.replaceChildren(h('p', { class: 'muted small' }, 'Lädt …')); load().catch(showError); } });
+  return det;
 }
 
 // ---------------------------------------------------------------------------
 // Termine
 // ---------------------------------------------------------------------------
-async function editExamDialog(e, child) {
-  const r = await modal((close) => {
+function editExamDialog(e, child) {
+  return modal((close) => {
     const subj = select(state.subjects.map((s) => [s.id, `${s.code} – ${s.name}`]), e?.subject_id ?? state.subjects[0]?.id);
     const kind = select(Object.entries(KIND_LABEL), e?.kind ?? 'test');
     const title = h('input', { value: e?.title ?? '', maxlength: 80, placeholder: 'z. B. Schularbeit 2' });
@@ -439,13 +511,15 @@ async function editExamDialog(e, child) {
       field('Fach', subj), field('Leistungsart', kind), field('Titel', title), field('Datum (Prüfung/Abgabe)', date), field('Uhrzeit (optional)', time),
       field('Lernstoff', topics), field('Vorlauf in Tagen', lead, 'Leer = Familienstandard. Bei Verschiebung werden nur künftige Vorschläge neu geplant.'),
       field('Status', status), field('Quelle der Änderung', source),
-      h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-        h('button', { class: 'btn primary', onclick: () => close({ subj: subj.value, kind: kind.value, title: title.value || KIND_LABEL[kind.value], date: date.value, time: time.value || null,
-          topics: topics.value, lead: lead.value ? +lead.value : null, status: status.value, source: source.value }) }, 'Speichern')));
-  });
-  if (!r) return null;
-  return call('upsert_exam', { p_id: e?.id ?? null, p_child: e?.child_id ?? child, p_subject: r.subj, p_kind: r.kind, p_title: r.title, p_exam_date: r.date,
-    p_exam_time: r.time, p_topics: r.topics, p_lead_days: r.lead, p_status: r.status, p_source: r.source });
+      h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close(null) }, 'Abbrechen'),
+        action('Speichern', async () => {
+          if (!date.value) { date.focus(); throw new Error('Bitte ein Datum wählen.'); }
+          if (lead.value && !(+lead.value >= 1 && +lead.value <= 60)) { lead.focus(); throw new Error('Vorlauf: bitte 1 bis 60 Tage eintragen (oder leer lassen).'); }
+          // Erst nach der Antwort des Servers schließen: bei einem Fehler bleiben die Eingaben erhalten
+          close(await call('upsert_exam', { p_id: e?.id ?? null, p_child: e?.child_id ?? child, p_subject: subj.value, p_kind: kind.value, p_title: title.value || KIND_LABEL[kind.value],
+            p_exam_date: date.value, p_exam_time: time.value || null, p_topics: topics.value, p_lead_days: lead.value ? Math.round(+lead.value) : null, p_status: status.value, p_source: source.value }));
+        }, 'btn primary')));
+  }).then((r) => r ?? null);
 }
 
 export async function parentCalendar(view) {
@@ -459,7 +533,11 @@ export async function parentCalendar(view) {
 }
 
 export async function parentExam(view, params) {
-  await examPage(view, params, { parent: true, onEdit: async (e) => { try { if (await editExamDialog(e)) parentExam(view, params); } catch (err) { showError(err); } } });
+  await examPage(view, params, { parent: true, onPhotoDelete: deletePhoto(() => parentExam(view, params).catch(showError)),
+    onEdit: async (e) => {
+      if (!requirePlus('Den Lernplan mit Prüfungsterminen gibt es mit Plus.')) return;
+      try { if (await editExamDialog(e)) parentExam(view, params); } catch (err) { showError(err); }
+    } });
   const back = h('a', { class: 'link', href: '#/termine' }, '← Alle Termine');
   view.prepend(back);
 }
@@ -471,7 +549,9 @@ export async function parentOverview(view) {
   if (needChild(view)) return;
   const q = query();
   const now = todayISO(serverNow());
-  const y = +(q.get('y') ?? now.slice(0, 4)), m = +(q.get('m') ?? now.slice(5, 7));
+  let y = +(q.get('y') ?? now.slice(0, 4)), m = +(q.get('m') ?? now.slice(5, 7));
+  // Unsinnige Angaben in der Adresse (z. B. Monat 13) → aktueller Monat
+  if (!(Number.isInteger(y) && y >= 2020 && y <= 2100 && Number.isInteger(m) && m >= 1 && m <= 12)) { y = +now.slice(0, 4); m = +now.slice(5, 7); }
   const prev = m === 1 ? [y - 1, 12] : [y, m - 1], next = m === 12 ? [y + 1, 1] : [y, m + 1];
   const child = selectedChild();
   if (!isPlus()) {
@@ -541,32 +621,68 @@ export async function parentAdmin(view, { onLogout }) {
         h('p', { class: 'muted small' }, 'Keine E-Mail nötig. Das Kind meldet sich mit Benutzername und Passwort an.'),
         field('Name', name), field('Benutzername', user, 'Nur Kleinbuchstaben, Ziffern, Punkt, Bindestrich.'), field('Passwort', pw),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ display_name: name.value, username: user.value.trim().toLowerCase(), password: pw.value }) }, 'Anlegen')));
+          action('Anlegen', async () => {
+            const username = user.value.trim().toLowerCase();
+            if (!name.value.trim()) { name.focus(); throw new Error('Bitte einen Namen angeben.'); }
+            if (!/^[a-z0-9._-]{3,24}$/.test(username)) { user.focus(); throw new Error('Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Bindestrich, Unterstrich.'); }
+            const problem = passwordProblem(pw.value);
+            if (problem) { pw.focus(); throw new Error(problem); }
+            // Erst nach der Antwort des Servers schließen: ist z. B. der Benutzername vergeben, bleiben die Eingaben erhalten
+            await adminAction({ action: 'create_child', display_name: name.value.trim(), username, password: pw.value });
+            close({ username });
+          }, 'btn primary')));
     });
     if (!r) return;
-    try {
-      await adminAction({ action: 'create_child', ...r });
-      toast(`Kinderkonto „${r.username}“ angelegt`, 'ok');
-      const who = await call('whoami'); state.family = who.family;
-      reload();
-    } catch (e) { showError(e); }
+    toast(`Kinderkonto „${r.username}“ angelegt`, 'ok');
+    try { const who = await call('whoami'); state.family = who.family; applyPlus(who); } catch (e) { showError(e); }
+    reload();
   };
   const resetPw = async (k) => {
-    const pw = await promptDialog(`Neues Passwort für ${k.display_name}`, { multiline: false, min: 8, ok: 'Setzen' });
-    if (!pw) return;
-    await adminAction({ action: 'reset_child_password', child_id: k.user_id, password: pw }).then(() => toast('Passwort geändert', 'ok')).catch(showError);
+    const pw = await promptDialog(`Neues Passwort für ${k.display_name}`, { label: 'Neues Passwort (mind. 8 Zeichen)', multiline: false, min: 1, ok: 'Setzen', check: passwordProblem,
+      onSubmit: (v) => adminAction({ action: 'reset_child_password', child_id: k.user_id, password: v }) });
+    if (pw) toast('Passwort geändert', 'ok');
   };
   const addParent = async () => {
     if (!requirePlus('Einen zweiten Elternteil gibt es mit Plus.')) return;
     const r = await modal((close) => {
       const name = h('input', { maxlength: 40 }); const email = h('input', { type: 'email' }); const pw = h('input', { type: 'text', minlength: 8 });
-      return h('div', null, h('h3', null, 'Weiteren Elternteil hinzufügen'), field('Name', name), field('E-Mail', email), field('Startpasswort', pw, 'Bitte nach der ersten Anmeldung ändern.'),
+      return h('div', null, h('h3', null, 'Weiteren Elternteil hinzufügen'), field('Name', name), field('E-Mail', email),
+        field('Startpasswort', pw, 'Mind. 8 Zeichen. Nach der ersten Anmeldung unter ⚙️ Mehr → „Mein Passwort ändern“ durch ein eigenes ersetzen.'),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ display_name: name.value, email: email.value, password: pw.value }) }, 'Hinzufügen')));
+          action('Hinzufügen', async () => {
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) { email.focus(); throw new Error('Bitte eine gültige E-Mail-Adresse angeben.'); }
+            const problem = passwordProblem(pw.value);
+            if (problem) { pw.focus(); throw new Error(problem); }
+            await adminAction({ action: 'create_parent', display_name: name.value.trim(), email: email.value.trim(), password: pw.value });
+            close(true);
+          }, 'btn primary')));
     });
     if (!r) return;
-    await adminAction({ action: 'create_parent', ...r }).then(() => { toast('Elternteil hinzugefügt', 'ok'); reload(); }).catch(showError);
+    toast('Elternteil hinzugefügt', 'ok'); reload();
   };
+  const changePw = () => modal((close) => {
+    const cur = h('input', { type: 'password', autocomplete: 'current-password' });
+    const pw = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8 });
+    const pw2 = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8 });
+    return h('form', { onsubmit: (e) => e.preventDefault() }, h('h3', null, 'Mein Passwort ändern'),
+      field('Aktuelles Passwort', cur), field('Neues Passwort (mind. 8 Zeichen)', pw), field('Neues Passwort wiederholen', pw2),
+      h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'Abbrechen'),
+        action('Speichern', async () => {
+          if (!cur.value) { cur.focus(); throw new Error('Bitte das aktuelle Passwort eingeben.'); }
+          const problem = passwordProblem(pw.value);
+          if (problem) { pw.focus(); throw new Error(problem); }
+          if (pw.value !== pw2.value) { pw2.focus(); throw new Error('Die beiden neuen Passwörter stimmen nicht überein.'); }
+          if (pw.value === cur.value) { pw.focus(); throw new Error('Das neue Passwort muss sich vom bisherigen unterscheiden.'); }
+          const email = (await sb.auth.getSession()).data.session?.user?.email;
+          if (!email) throw new Error('Sitzung abgelaufen. Bitte neu anmelden.');
+          // aktuelles Passwort prüfen (meldet zugleich frisch an), erst dann ändern
+          const chk = await sb.auth.signInWithPassword({ email, password: cur.value });
+          if (chk.error) { cur.focus(); throw new Error(/invalid/i.test(chk.error.message) ? 'Das aktuelle Passwort stimmt nicht.' : authMessage(chk.error)); }
+          const upd = await sb.auth.updateUser({ password: pw.value });
+          if (upd.error) throw new Error(authMessage(upd.error, 'Das Passwort konnte nicht geändert werden. Bitte später erneut versuchen.'));
+          toast('Passwort geändert', 'ok'); close(true);
+        }, 'btn primary', { type: 'submit' })));
+  });
   const editSubject = async (s) => {
     const r = await modal((close) => {
       const code = h('input', { value: s?.code ?? '', maxlength: 12 }); const name = h('input', { value: s?.name ?? '', maxlength: 60 });
@@ -574,10 +690,17 @@ export async function parentAdmin(view, { onLogout }) {
       return h('div', null, h('h3', null, s ? 'Fach bearbeiten' : 'Neues Fach'), field('Kürzel', code), field('Name', name), field('Farbe', color),
         h('label', { class: 'check' }, arch, ' archiviert (nicht mehr zur Auswahl)'),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ code: code.value, name: name.value, color: color.value, archived: arch.checked }) }, 'Speichern')));
+          action('Speichern', async () => {
+            const c = code.value.trim(), n = name.value.trim();
+            if (!c) { code.focus(); throw new Error('Bitte ein Kürzel angeben (z. B. „M“).'); }
+            if (!n) { name.focus(); throw new Error('Bitte einen Namen angeben.'); }
+            if (state.subjects.some((x) => x.id !== s?.id && x.code.toLowerCase() === c.toLowerCase())) { code.focus(); throw new Error(`Das Kürzel „${c}“ gibt es schon.`); }
+            await call('upsert_subject', { p_id: s?.id ?? null, p_code: c, p_name: n, p_color: color.value, p_archived: arch.checked });
+            close(true);
+          }, 'btn primary')));
     });
     if (!r) return;
-    await call('upsert_subject', { p_id: s?.id ?? null, p_code: r.code, p_name: r.name, p_color: r.color, p_archived: r.archived }).catch(showError);
+    toast('Gespeichert', 'ok');
     reload();
   };
 
@@ -624,9 +747,11 @@ export async function parentAdmin(view, { onLogout }) {
       h('div', { class: 'list' }, children().map((k) => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', null, k.display_name), h('div', { class: 'muted small' }, `Benutzername: ${k.username}`)),
         h('button', { class: 'btn ghost small', onclick: () => resetPw(k) }, 'Passwort ändern')))),
       h('button', { class: 'btn primary', onclick: addChild }, '+ Kinderkonto anlegen', children().length >= 1 && !isPlus() ? plusBadge() : null),
-      h('p', { class: 'muted small' }, isPlus() ? 'Prüfungstermine trägst du unter 📅 Termine ein.' : 'Ein Kind ist in der Gratis-Version enthalten. Geschwister und den Lernplan gibt es mit Plus.')),
+      h('p', { class: 'muted small' }, isPlus() ? 'Prüfungstermine tragt ihr unter 📅 Termine ein.' : 'Ein Kind ist in der Gratis-Version enthalten. Geschwister und den Lernplan gibt es mit Plus.')),
     h('section', { class: 'card' }, h('h2', null, 'Eltern'),
-      h('div', { class: 'list' }, state.members.filter((m) => m.role === 'parent').map((p) => h('div', { class: 'item' }, h('b', null, p.display_name)))),
+      h('div', { class: 'list' }, state.members.filter((m) => m.role === 'parent').map((p) => h('div', { class: 'item' },
+        h('div', { class: 'grow' }, h('b', null, p.display_name), p.user_id === state.me.user_id ? h('div', { class: 'muted small' }, 'gerade angemeldet') : null),
+        p.user_id === state.me.user_id ? h('button', { class: 'btn ghost small', onclick: changePw }, 'Mein Passwort ändern') : null))),
       h('button', { class: 'btn ghost', onclick: addParent }, '+ Elternteil hinzufügen', isPlus() ? null : plusBadge())),
     h('section', { class: 'card' }, h('h2', null, 'Fächer'),
       h('div', { class: 'chips' }, state.subjects.map((s) => h('button', { class: `subj ${s.archived ? 'archived' : ''}`, style: { '--c': s.color }, onclick: () => editSubject(s) }, h('b', null, s.code), h('small', null, s.name)))),
@@ -639,6 +764,8 @@ export async function parentAdmin(view, { onLogout }) {
       gradeTable, gradeCtl,
       action('Neue Regelversion speichern', async () => {
         const gp = Object.fromEntries(Object.keys(KIND_LABEL).map((k) => [k, [0, 1, 2, 3, 4, 5].map((i) => Math.max(0, Math.round(+gradeInputs[`${k}${i}`].value) || 0))]));
+        if (!(Math.round(+ppb.value) >= 1)) { ppb.focus(); throw new Error('Bitte Punkte ab 1 eintragen.'); }
+        if (!(Math.round(+blk.value) >= 1)) { blk.focus(); throw new Error('Bitte Minuten ab 1 eintragen.'); }
         if (!(await confirmDialog('Neue Regelversion für künftige Einträge speichern?'))) return;
         await call('set_reward_rules', { p_points_per_block: Math.round(+ppb.value), p_block_minutes: Math.round(+blk.value), p_grade_points: gp, p_max_grade: maxGrade });
         toast('Regeln gespeichert', 'ok'); reload();
@@ -647,8 +774,12 @@ export async function parentAdmin(view, { onLogout }) {
       field('Standard-Lernvorlauf (Tage)', lead), field('Hinweis „lange Einheit“ ab Minuten', longMin, 'Nur ein Prüfhinweis – nichts wird gekürzt oder gestoppt.'),
       field('Pausenvorschlag nach Minuten', pauseMin),
       action('Speichern', async () => {
-        const who = await call('update_family_settings', { p_default_lead_days: +lead.value, p_long_session_minutes: +longMin.value, p_pause_hint_minutes: +pauseMin.value });
-        state.family = who.family; toast('Gespeichert', 'ok');
+        const int = (el) => (el.value.trim() !== '' && Number.isInteger(+el.value) ? +el.value : NaN);
+        if (!(int(lead) >= 1 && int(lead) <= 60)) { lead.focus(); throw new Error('Standard-Lernvorlauf: bitte 1 bis 60 Tage eintragen.'); }
+        if (!(int(longMin) >= 30 && int(longMin) <= 1440)) { longMin.focus(); throw new Error('Hinweis „lange Einheit“: bitte 30 bis 1.440 Minuten eintragen.'); }
+        if (!(int(pauseMin) >= 5 && int(pauseMin) <= 120)) { pauseMin.focus(); throw new Error('Pausenvorschlag: bitte 5 bis 120 Minuten eintragen.'); }
+        const who = await call('update_family_settings', { p_default_lead_days: int(lead), p_long_session_minutes: int(longMin), p_pause_hint_minutes: int(pauseMin) });
+        state.family = who.family; applyPlus(who); toast('Gespeichert', 'ok');
       }, 'btn primary')),
     h('section', { class: 'card' }, h('h2', null, 'Erinnerungen'),
       h('p', null, 'Hinweise zum Lernbeginn, zu den Lernaufgaben des Tages und am Tag vor der Prüfung erscheinen beim Öffnen der App auf der Startseite des Kindes.'),

@@ -5,7 +5,7 @@ import { addDays, diffDays, prepStart, weekStart, viennaDate, relDays, fmtDate }
 import { euro, fmtPoints, clock, duration, timePoints, gradePoints, level } from '../app/js/lib/points.js';
 import { activeSeconds, timerState, currentStretch } from '../app/js/lib/timer.js';
 import { needsPlusCheck } from '../app/js/lib/plus-check.js';
-import { activePreparations, reminders, dayAgenda, prepPrompt } from '../app/js/lib/plan.js';
+import { activePreparations, reminders, dayAgenda, prepPrompt, examPhrase } from '../app/js/lib/plan.js';
 
 const rule = { grade_points: { schularbeit: [2000, 1000, 500, 0, 0], test: [500, 250, 150, 0, 0], portfolio: [1000, 500, 250, 0, 0], referat: [1000, 500, 250, 0, 0] } };
 
@@ -88,7 +88,14 @@ test('Planung: aktive Vorbereitungen, Hinweise ohne Duplikate, Überschneidungen
   const act = activePreparations(exams, '2027-01-06', 7);
   assert.deepEqual(act.map((p) => p.exam.id), ['e1', 'e2']); // zeitlich sortiert, abgesagte nicht
   assert.equal(act[0].daysLeft, 7);
-  assert.equal(prepPrompt(exams[0], subjects[0], 7), 'Dein GWB Test ist in einer Woche. Starte heute mit einer kurzen Lerneinheit.');
+  // ohne „dein/deine“: passt für „der Test“ genauso wie für „die Schularbeit“
+  const ph = examPhrase(exams[0], subjects[0]);
+  assert.equal(prepPrompt(exams[0], subjects[0], 7), `${ph} ist in einer Woche. Starte heute mit einer kurzen Lerneinheit.`);
+  assert.equal(prepPrompt(exams[0], subjects[0], 1), `Morgen steht an: ${ph}. Eine kurze Wiederholung reicht.`);
+  assert.equal(prepPrompt(exams[0], subjects[0], 0), `Heute steht an: ${ph}. Viel Erfolg!`);
+  assert.doesNotMatch(prepPrompt({ kind: 'schularbeit', title: 'Schularbeit' }, { name: 'Deutsch' }, 3), /\b[Dd]ein\b/);
+  assert.equal(examPhrase({ kind: 'schularbeit', title: 'Schularbeit' }, { name: 'Deutsch' }), 'Schularbeit (Deutsch)');
+  assert.equal(examPhrase({ kind: 'test', title: 'Vokabeltest' }, null), 'Vokabeltest');
   const r1 = reminders({ exams, tasks, subjects, today: '2027-01-06', defaultLead: 7 });
   const r2 = reminders({ exams, tasks, subjects, today: '2027-01-06', defaultLead: 7 });
   assert.deepEqual(r1.map((r) => r.key), r2.map((r) => r.key)); // stabil, keine Kopien
@@ -112,4 +119,22 @@ test('Plus-Sicherheitsnetz: fragt nur bei abgelaufenem Abo nach, anfangs alle 5 
   assert.equal(needsPlusCheck({ active: false, expires_at: null }, 0, now), false, 'nie ein Abo');
   assert.equal(needsPlusCheck(exp(-day), 0, now), false, 'noch nicht abgelaufen');
   assert.equal(needsPlusCheck(undefined, 0, now), false);
+});
+
+test('Texte: echte Mehrzahl und Buchungstext für das Kind ohne Eurobetrag', async () => {
+  const { plural, childLedgerReason } = await import('../app/js/lib/points.js');
+  assert.equal(plural(1, 'Rückfrage', 'Rückfragen'), '1 Rückfrage');
+  assert.equal(plural(2, 'Rückfrage', 'Rückfragen'), '2 Rückfragen');
+  assert.equal(plural(0, 'Entwurf', 'Entwürfe'), '0 Entwürfe');
+  assert.equal(plural(1, 'offener Wunsch', 'offene Wünsche'), '1 offener Wunsch');
+  // alte Buchungen vom Server („Auszahlung 5.00 €“) zeigt die App dem Kind ohne Betrag
+  assert.equal(childLedgerReason({ kind: 'payout', reason: 'Auszahlung 5.00 €' }), 'Taschengeld');
+  assert.equal(childLedgerReason({ kind: 'payout', reason: 'Auszahlung 12,50 €' }), 'Taschengeld');
+  assert.equal(childLedgerReason({ kind: 'payout', reason: 'Auszahlung 1.250,00 EUR' }), 'Taschengeld');
+  assert.equal(childLedgerReason({ kind: 'payout', reason: 'Fürs Kino (5 €)' }), 'Fürs Kino');
+  assert.equal(childLedgerReason({ kind: 'payout', reason: 'Taschengeld' }), 'Taschengeld');
+  assert.equal(childLedgerReason({ kind: 'payout', reason: '' }), 'Taschengeld');
+  // andere Buchungsarten bleiben unverändert
+  assert.equal(childLedgerReason({ kind: 'bonus', reason: 'Für 5 € Einkauf geholfen' }), 'Für 5 € Einkauf geholfen');
+  assert.equal(childLedgerReason({ kind: 'time', reason: null }), '');
 });

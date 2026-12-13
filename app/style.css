@@ -412,3 +412,30 @@ img.ei { width: 1.25em; height: 1.25em; vertical-align: -.27em; margin-right: .3
 img.ei.solo, img.ei.mid { margin-right: 0; }
 .tabbar a .ico img.ei { width: 1.7rem; height: 1.7rem; vertical-align: 0; display: block; }
 @media (max-width: 380px) { .tabbar a .ico img.ei { width: 1.5rem; height: 1.5rem; } }
+
+/* Abnahme 12/2026: lange Wörter, Tastatur, Kontrast, Tippflächen */
+body { overflow-wrap: break-word; }
+.who { min-width: 0; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand { flex: none; }
+.row > :not(.btn):not(button):not(.badge):not(input):not(select), .prep-head > :not(.count), .item > .grow, .card > h1, .card > h2 { min-width: 0; }
+.modal { overflow-wrap: anywhere; }
+.modal:focus { outline: none; }
+.toast { overflow-wrap: anywhere; }
+body.modal-open #toasts { bottom: auto; top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.btn:focus-visible, .mini:focus-visible, .linklike:focus-visible, .tabbar a:focus-visible, a.item:focus-visible, a.card:focus-visible, .chip-btn:focus-visible, .photo-del:focus-visible, summary:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
+:root { --ok: #15803d; }
+.btn.danger { color: #9f3418; }
+.count { background-image: linear-gradient(rgba(9, 17, 37, .2), rgba(9, 17, 37, .2)); }
+.count small { font-weight: 700; }
+.link { padding: .6rem 0; margin-top: .1rem; }
+.prep-head a { display: inline-block; padding: .5rem 0; }
+.agenda-edit { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .4rem; }
+.info-btn { width: 2rem; height: 2rem; min-width: 2rem; position: relative; }
+.info-btn::after { content: ""; position: absolute; inset: -7px; }   /* Tippfläche 44 px, Knopf bleibt klein */
+.linklike { appearance: none; display: block; margin: .3rem auto 0; padding: .65rem .4rem; border: 0; background: none; font: inherit; font-weight: 600; color: var(--pri2); text-decoration: underline; cursor: pointer; }
+.check.terms { font-weight: 500; font-size: .92rem; }
+.check.terms input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .1rem; }
+.photo-admin { margin-top: 1rem; }
+.photo-admin summary { font-weight: 700; cursor: pointer; }
+.photo-group { border-top: 1px solid var(--line); padding: .7rem 0 .2rem; margin-top: .6rem; }
+.photo-del { width: 34px; height: 34px; }

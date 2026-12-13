@@ -10,6 +10,20 @@ export function euro(points, perEuro = 100) {
   return `${sign}${nf.format(Math.floor(abs / 100))},${String(abs % 100).padStart(2, '0')} €`;
 }
 
+/** Einzahl/Mehrzahl: plural(1, 'Rückfrage', 'Rückfragen') → „1 Rückfrage“, plural(3, …) → „3 Rückfragen“ */
+export function plural(n, one, many) { return `${fmtPoints(n)} ${n === 1 ? one : many}`; }
+
+/**
+ * Buchungstext für das Kind: Auszahlungen ohne Eurobetrag (Kinder sehen nur Punkte).
+ * Ältere Buchungen tragen noch „Auszahlung 5.00 €“ – daraus wird „Taschengeld“.
+ */
+export function childLedgerReason(entry) {
+  const reason = entry?.reason ?? '';
+  if (entry?.kind !== 'payout') return reason;
+  const clean = reason.replace(/[(\[]?\s*[-−]?\d[\d.]*(?:[.,]\d{1,2})?\s*(?:€|EUR\b|Euro\b)\s*[)\]]?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+  return !clean || /^Auszahlung$/i.test(clean) ? 'Taschengeld' : clean;
+}
+
 /** Stoppuhr-Anzeige: 05:07 bzw. 1:05:07 */
 export function clock(sec) {
   sec = Math.max(0, Math.floor(sec));

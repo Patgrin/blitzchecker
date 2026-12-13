@@ -15,13 +15,22 @@ export function pushAvailability() {
   return 'ok';
 }
 
+// „ready“ löst sich nie auf, wenn kein Service Worker aktiv wird (blockiert, privater Modus, Fehler beim Laden).
+// Ohne Zeitgrenze hinge dann z. B. das Abmelden.
 async function registration() {
-  return navigator.serviceWorker.ready;
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Mitteilungen sind auf diesem Gerät gerade nicht verfügbar.')), 3000)),
+  ]);
 }
 
 export async function currentSubscription() {
   if (pushAvailability() !== 'ok') return null;
-  try { return await (await registration()).pushManager.getSubscription(); } catch { return null; }
+  try {
+    // Ohne registrierten Service Worker gibt es kein Abo – nicht erst auf „ready“ warten
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg ? await (await registration()).pushManager.getSubscription() : null;
+  } catch { return null; }
 }
 
 function deviceLabel() {
@@ -47,7 +56,7 @@ export async function enablePush() {
   if (av === 'ios-install') throw new Error('Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: Safari → Teilen → „Zum Home-Bildschirm“, dann Blitzchecker über das neue Symbol öffnen.');
   if (av !== 'ok') throw new Error('Dieser Browser unterstützt keine Mitteilungen.');
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Mitteilungen wurden nicht erlaubt. Du kannst sie in den Geräte-Einstellungen für Blitzchecker wieder erlauben.');
+  if (perm !== 'granted') throw new Error('Mitteilungen wurden nicht erlaubt. Sie lassen sich in den Geräte-Einstellungen für Blitzchecker wieder erlauben.');
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   // Abo mit anderem Server-Schlüssel (z. B. nach Schlüsselwechsel) ersetzen
@@ -106,7 +115,7 @@ export function pushCard() {
       h('h2', null, '🔔 Mitteilungen'),
       av === 'ios-install' ? h('p', { class: 'info' }, 'Auf dem iPhone/iPad funktionieren Mitteilungen nur in der installierten App: in Safari auf Teilen → „Zum Home-Bildschirm“ tippen und Blitzchecker dann über das neue Symbol öffnen.')
         : av === 'unsupported' ? h('p', { class: 'muted' }, 'Dieser Browser unterstützt keine Mitteilungen.')
-          : Notification.permission === 'denied' ? h('p', { class: 'warn' }, 'Mitteilungen sind für Blitzchecker blockiert. Erlaube sie in den Einstellungen des Geräts (bzw. des Browsers) und tippe dann auf „Einschalten“.')
+          : Notification.permission === 'denied' ? h('p', { class: 'warn' }, 'Mitteilungen sind für Blitzchecker blockiert. Bitte in den Einstellungen des Geräts (bzw. des Browsers) erlauben und dann auf „Einschalten“ tippen.')
             : h('p', { class: 'muted small' }, on ? 'Dieses Gerät bekommt Mitteilungen.' : (isChild ? 'Erfahre sofort, wenn deine Lernzeit freigegeben wurde, und lass dich ans Lernen erinnern.' : 'Erfahre sofort, wenn etwas zur Freigabe wartet oder eine Auszahlung gewünscht wird.')),
       av === 'ok' ? h('div', { class: 'row wrap' },
         on ? action('Auf diesem Gerät ausschalten', async () => { await disablePush(); toast('Mitteilungen ausgeschaltet'); render(); }, 'btn ghost')

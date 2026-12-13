@@ -37,15 +37,15 @@ const CHILD = [
 
 const PARENT = [
   { icon: '👋', title: 'Willkommen im Elternbereich',
-    text: 'Ihr Kind erfasst Lernzeit mit Timer und Fotos und trägt Noten ein. Sie prüfen und geben frei – erst dann werden Punkte gutgeschrieben.' },
+    text: 'Euer Kind erfasst Lernzeit mit Timer und Fotos und trägt Noten ein. Ihr prüft und gebt frei – erst dann werden Punkte gutgeschrieben.' },
   { icon: '✅', title: 'Prüfen',
     text: 'Unter ✅ Prüfen erscheint alles, was eingereicht wurde. Freigeben, bei Unklarheiten „Rückfrage“ stellen oder ablehnen. Die Lernzeit kann vor der Freigabe korrigiert werden (mit Begründung).' },
   { icon: '🎁', title: 'Belohnungen & Wünsche',
-    text: 'Unter 🎁 Wünsche legen Sie den Belohnungs-Shop fest: z. B. „Für 20 min Lernen gibt es 15 min Handyzeit“, etwas Süßes oder einen Filmabend – Punkte und Gegenwert bestimmen Sie. Wünscht sich Ihr Kind etwas (oder eine Auszahlung), sind die Punkte reserviert; bestätigen Sie, sobald es das bekommen hat.' },
+    text: 'Unter 🎁 Wünsche legt ihr den Belohnungs-Shop fest: z. B. „Für 20 min Lernen gibt es 15 min Handyzeit“, etwas Süßes oder einen Filmabend – Punkte und Gegenwert bestimmt ihr. Wünscht sich euer Kind etwas (oder eine Auszahlung), sind die Punkte reserviert; bestätigt, sobald es das bekommen hat.' },
   { icon: '📒', title: 'Buchungen',
-    text: 'Unter 📒 Buchungen: Bonus vergeben, vergessene Lernzeit nachtragen, versehentliche Buchungen gegenbuchen, Export als CSV.' },
+    text: 'Unter 📒 Buchungen: Bonus vergeben, vergessene Lernzeit nachtragen, versehentliche Buchungen gegenbuchen, einzelne Nachweisfotos löschen. Mit Plus: Export als CSV.' },
   { icon: '🔔', title: 'Mitteilungen',
-    text: 'Unter ⚙️ Mehr → 🔔 Mitteilungen einschalten: Sie werden benachrichtigt, sobald etwas zur Prüfung wartet. Auf iPhone/iPad muss Blitzchecker dafür als App auf dem Home-Bildschirm installiert sein.' },
+    text: 'Unter ⚙️ Mehr → 🔔 Mitteilungen einschalten: Ihr werdet benachrichtigt, sobald etwas zur Prüfung wartet. Auf iPhone/iPad muss Blitzchecker dafür als App auf dem Home-Bildschirm installiert sein.' },
 ];
 
 export function startTour(role, { force = false } = {}) {

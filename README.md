@@ -53,6 +53,24 @@ Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingerei
    (`--no-verify-jwt`: die Funktion prüft die Sitzung selbst; `SUPABASE_URL` und der Service-Schlüssel
    stehen Edge Functions automatisch zur Verfügung und gehören nie in den Quellcode.)
 4. **Authentication → URL Configuration → Site URL**: die GitHub-Pages-Adresse eintragen.
+5. **„Passwort vergessen?“ für Eltern** (E-Mail mit Link) – funktioniert nur mit diesen Einstellungen:
+   - **URL Configuration:** *Site URL* = Adresse der App (z. B. `https://blitzchecker.grinity.eu/`). Unter
+     *Redirect URLs* jede Adresse eintragen, unter der die App läuft – genau so, wie sie im Browser steht
+     (mit Schrägstrich am Ende; eine zweite Adresse wie `https://<benutzer>.github.io/blitzchecker/` zusätzlich).
+     Die App schickt ihre eigene Adresse als Rückkehradresse mit; steht sie nicht in der Liste, führt der Link
+     zur Site URL.
+   - **Eigener Mailversand (SMTP):** *Authentication → Emails → SMTP Settings*. Der eingebaute Versand von
+     Supabase ist nur zum Ausprobieren gedacht (wenige Mails pro Stunde, nur an Adressen des eigenen Teams).
+     Danach unter *Rate Limits* prüfen, wie viele Mails pro Stunde erlaubt sind.
+   - **Mailvorlage „Reset Password“:** Betreff und Text auf Deutsch. Als Link entweder den Standard
+     `{{ .ConfirmationURL }}` lassen oder – empfohlen, weil Mail-Scanner den Link dann nicht vorab verbrauchen –
+     `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`. Die App versteht beide Formen.
+   - Der Link gilt so lange wie unter *Email OTP Expiration* eingestellt (Standard: 1 Stunde) und nur einmal.
+     Ein abgelaufener oder schon benutzter Link führt zur Anmeldeseite mit einem Hinweis.
+   - Kinderkonten haben keine E-Mail-Adresse: Ihr Passwort setzen die Eltern unter **Mehr → Kinder**. Ihr eigenes
+     Passwort ändern Eltern unter **Mehr → „Mein Passwort ändern“** (das aktuelle Passwort wird abgefragt).
+   - Lokal landen die Mails im Test-Postfach (http://127.0.0.1:54324). `supabase/config.jsonc` erlaubt
+     `http://localhost:5173/` als Rückkehradresse (wirkt nach dem nächsten `npm run db:start`).
 
 ### 2. GitHub Pages
 1. Neues Repository (z. B. `blitzchecker`) anlegen und diesen Ordner pushen.
@@ -143,6 +161,8 @@ node tools/demo-seed.mjs    # Testfamilie; Zugänge in .local/demo-accounts.json
 
 Bei App-Änderungen `VERSION` in `app/sw.js` erhöhen und neue Dateien in `ASSETS` eintragen.
 Datenbankänderungen als **neue** Datei in `supabase/migrations/` anlegen und mit `npx supabase db push` ausrollen.
+Reihenfolge beim Ausrollen: erst die Migrationen, dann die Edge Functions, zuletzt die App (Push auf `main`).
+Neue Migrationen müssen deshalb mit der bisherigen App funktionieren, und die App mit dem bisherigen Server.
 
 ## Grenzen dieser Version (bewusst)
 - **Erinnerungen** erscheinen beim Öffnen der App und – wenn eingeschaltet – als Push-Nachricht. Die

@@ -32,17 +32,37 @@ export async function kvGet(key) { const db = await open(); return req2p(db.tran
 export async function kvSet(key, value) { return tx('kv', 'readwrite', (s) => { s.put(value, key); }); }
 export async function kvDel(key) { return tx('kv', 'readwrite', (s) => { s.delete(key); }); }
 
-export async function blobPut(rec) { return tx('blobs', 'readwrite', (s) => { s.put(rec); }); }
-export async function blobGet(id) { const db = await open(); return req2p(db.transaction('blobs').objectStore('blobs').get(id)); }
-export async function blobDel(id) { return tx('blobs', 'readwrite', (s) => { s.delete(id); }); }
+// Manche Browser können (z. B. im privaten Modus) keine Bilder in IndexedDB ablegen. Dann bleiben Foto-Entwürfe
+// bis zum Neuladen im Arbeitsspeicher: Hochladen und Einreichen funktionieren trotzdem.
+const memBlobs = new Map();
+/** true, wenn dieser Foto-Entwurf nur im Arbeitsspeicher liegt (geht beim Neuladen verloren) */
+export const blobIsVolatile = (id) => memBlobs.has(id);
+
+export async function blobPut(rec) {
+  if (memBlobs.has(rec.id)) { memBlobs.set(rec.id, rec); return; }
+  try { await tx('blobs', 'readwrite', (s) => { s.put(rec); }); }
+  catch (e) { console.warn('Foto-Entwurf bleibt im Arbeitsspeicher:', e); memBlobs.set(rec.id, rec); }
+}
+export async function blobGet(id) {
+  if (memBlobs.has(id)) return memBlobs.get(id);
+  const db = await open(); return req2p(db.transaction('blobs').objectStore('blobs').get(id));
+}
+export async function blobDel(id) {
+  if (memBlobs.delete(id)) return;
+  return tx('blobs', 'readwrite', (s) => { s.delete(id); });
+}
 export async function blobsFor(targetId) {
   const db = await open();
   const all = await req2p(db.transaction('blobs').objectStore('blobs').index('target').getAll(targetId));
-  return all.sort((a, b) => a.created - b.created);
+  return [...all, ...[...memBlobs.values()].filter((r) => r.targetId === targetId)].sort((a, b) => a.created - b.created);
 }
-export async function allBlobs() { const db = await open(); return req2p(db.transaction('blobs').objectStore('blobs').getAll()); }
+export async function allBlobs() {
+  const db = await open();
+  return [...await req2p(db.transaction('blobs').objectStore('blobs').getAll()), ...memBlobs.values()];
+}
 
 export async function clearAll() {
+  memBlobs.clear();
   await tx('kv', 'readwrite', (s) => { s.clear(); });
   await tx('blobs', 'readwrite', (s) => { s.clear(); });
 }

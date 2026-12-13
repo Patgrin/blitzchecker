@@ -1,12 +1,12 @@
 // Kinderansicht: Start/Timer, Termine, Verlauf, Leistungen, Konto.
 import { h, action, go, query, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, plain } from '../ui.js';
-import { call, rows, sb, serverNow } from '../api.js';
+import { call, rows, sb, serverNow, withTimeout, patience } from '../api.js';
 import { kvGet, kvSet } from '../store.js';
 import { getActive, startSession, sessionEvent, onSessionChange, flush, refreshFromServer, syncErrors, clearSyncErrors, pendingOps, dropLocal } from '../session.js';
 import { activeSeconds, currentStretch } from '../lib/timer.js';
 import { todayISO, fmtDate, fmtDateTime, relDays, diffDays, prepStart, weekStart, addDays, weekdayLong } from '../lib/dates.js';
-import { clock, duration, euro, fmtPoints, KIND_LABEL, gradePoints, level as levelOf, LEDGER_LABEL } from '../lib/points.js';
-import { activePreparations, reminders, dayAgenda, examLabel, prepPrompt, leadOf, nextDays } from '../lib/plan.js';
+import { clock, duration, fmtPoints, plural, childLedgerReason, KIND_LABEL, gradePoints, level as levelOf, LEDGER_LABEL } from '../lib/points.js';
+import { activePreparations, reminders, dayAgenda, examLabel, examPhrase, prepPrompt, leadOf, nextDays } from '../lib/plan.js';
 import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, photoStrip, sessionSummary, achievementTitle, ruleExplanation, installHelp } from './common.js';
 import { proofEditor } from './proofs.js';
 import { uploadAll, localPhotos } from '../photos.js';
@@ -17,9 +17,23 @@ import { buddySvg, buddySays, buddyName, celebrate, BUDDY_COLORS, DEFAULT_COLOR 
 const me = () => state.me.user_id;
 const fam = () => state.family;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Daten holen und für später merken. Ohne Verbindung – oder wenn die Antwort zu lange braucht (4 s, bei bekannt schlechter Verbindung 1,5 s) –
+ * erscheint der gespeicherte Stand; die Anfrage läuft weiter und aktualisiert ihn fürs nächste Mal.
+ */
 async function cached(key, fn) {
-  try { const v = await fn(); await kvSet(`cache:${me()}:${key}`, v); return v; }
-  catch (e) { if (!e.network) throw e; const v = await kvGet(`cache:${me()}:${key}`); if (v === undefined) throw e; return v; }
+  const k = `cache:${me()}:${key}`;
+  const live = fn().then(async (v) => { await kvSet(k, v); return v; });
+  live.catch(() => {});
+  try { return await withTimeout(live, patience()); }
+  catch (e) {
+    if (!e.network) throw e;
+    const v = await kvGet(k);
+    if (v !== undefined) return v;
+    return live; // nichts gespeichert: auf die echte Antwort warten bzw. deren Fehler melden
+  }
 }
 
 async function loadPlanning() {
@@ -72,10 +86,10 @@ export async function childHome(view) {
         h('span', null, `⏱️ Noch ${duration(ov.seconds_to_next_block)} bestätigte Lernzeit bis zu den nächsten ${ov.points_per_block} Punkten`))),
     errs.length ? h('div', { class: 'card warn' }, h('b', null, 'Synchronisierung: '), errs.map((e) => h('div', null, e.message)),
       action('Verstanden', async () => { await clearSyncErrors(); go('#/'); }, 'btn ghost small')) : null,
-    pend ? h('div', { class: 'card info' }, `📡 ${pend} Aktion(en) warten auf Verbindung. Offline erfasste Zeiten werden beim Übertragen zur Prüfung markiert.`,
+    pend ? h('div', { class: 'card info' }, `📡 ${pend === 1 ? '1 Aktion wartet' : `${pend} Aktionen warten`} auf Verbindung. Offline erfasste Zeiten werden beim Übertragen zur Prüfung markiert.`,
       action('Jetzt senden', async () => { await flush(); go('#/'); }, 'btn ghost small')) : null,
-    ov.open_queries ? h('a', { class: 'card alert', href: '#/verlauf?f=query' }, `💬 ${ov.open_queries} Rückfrage(n) von deinen Eltern – bitte ansehen`) : null,
-    open.filter((s) => s.status === 'draft').length ? h('a', { class: 'card info', href: '#/verlauf?f=draft' }, `📝 ${open.filter((s) => s.status === 'draft').length} Entwurf/Entwürfe noch nicht zur Freigabe gesendet`) : null,
+    ov.open_queries ? h('a', { class: 'card alert', href: '#/verlauf?f=query' }, `💬 ${plural(ov.open_queries, 'Rückfrage', 'Rückfragen')} von deinen Eltern – bitte ansehen`) : null,
+    open.filter((s) => s.status === 'draft').length ? h('a', { class: 'card info', href: '#/verlauf?f=draft' }, `📝 ${plural(open.filter((s) => s.status === 'draft').length, 'Entwurf', 'Entwürfe')} noch nicht zur Freigabe gesendet`) : null,
     timer,
     rem.length ? h('section', { class: 'card' }, h('h2', null, '🔔 Für heute'),
       rem.map((r) => h('div', { class: 'reminder' },
@@ -116,7 +130,7 @@ function pickGreeting(ov, plan, today, open) {
   const drafts = open.filter((s) => s.status === 'draft').length;
   if (ov.open_queries) return { mood: 'think', text: 'Deine Eltern haben eine Rückfrage. Schau sie dir kurz an – dann geht’s weiter!' };
   if (drafts) return { mood: 'think', text: `Du hast noch ${drafts === 1 ? 'eine Lerneinheit' : `${drafts} Lerneinheiten`} nicht abgeschickt. Foto dazu und „Zur Freigabe senden“ – fertig!` };
-  if (tomorrow) return { mood: 'think', text: `Morgen ist ${examLabel(tomorrow, subjectById(tomorrow.subject_id))}. Eine kurze Wiederholung heute macht dich sicher. Du schaffst das!` };
+  if (tomorrow) return { mood: 'think', text: `Morgen steht an: ${examPhrase(tomorrow, subjectById(tomorrow.subject_id))}. Eine kurze Wiederholung heute macht dich sicher. Du schaffst das!` };
   if (st.today_done) return { mood: 'proud', text: st.current > 1 ? `Stark, ${name}! Schon ${st.current} Tage in Folge gelernt. 🔥 Morgen geht’s weiter!` : `Super, heute hast du schon gelernt! Morgen weitermachen, dann wächst deine Serie. 🔥` };
   if (st.current > 0) return { mood: 'happy', text: `Lern heute noch mindestens 5 Minuten – dann wird deine Serie ${st.current + 1} Tage lang! 🔥` };
   if (ov.pending_seconds) return { mood: 'happy', text: 'Deine Eltern schauen sich gerade deine Lernzeit an. Bald gibt’s Punkte!' };
@@ -175,7 +189,7 @@ function goalCard(ov) {
 // ---------------------------------------------------------------------------
 // Timer
 // ---------------------------------------------------------------------------
-async function timerCard(box, plan, q) {
+async function timerCard(box, plan, q, { allowStart = true } = {}) {
   let tick = null;
   let hintShownFor = null;
   const render = async () => {
@@ -201,9 +215,10 @@ async function timerCard(box, plan, q) {
         }
       };
       tick = setInterval(upd, 1000); upd();
+      // Pausiertes Konto (allowStart = false): stoppen und einreichen ja, weiterlernen erst wieder mit Plus
       const btns = a.status === 'running'
         ? [action('⏸ Pause', () => sessionEvent('pause'), 'btn secondary huge')]
-        : [action('▶ Weiterlernen', () => sessionEvent('resume'), 'btn primary huge')];
+        : allowStart ? [action('▶ Weiterlernen', () => sessionEvent('resume'), 'btn primary huge')] : [];
       box.replaceChildren(h('section', { class: `card timer ${a.status}`, style: { '--c': s?.color } },
         h('div', { class: 'timer-head' }, subjectChip(a.subject_id), ' ', h('b', null, a.goal)),
         clk,
@@ -217,7 +232,7 @@ async function timerCard(box, plan, q) {
           }, 'btn danger huge'))));
       return;
     }
-    box.replaceChildren(startArea(plan, q));
+    box.replaceChildren(allowStart ? startArea(plan, q) : null);
   };
   const off = onSessionChange(render);
   await render();
@@ -284,9 +299,35 @@ function startArea(plan, q) {
 }
 
 // ---------------------------------------------------------------------------
+// Pausiertes Konto (Plus abgelaufen): Begonnenes noch abschließen, sonst nichts
+// ---------------------------------------------------------------------------
+export async function childPausedHome(view, { onEmpty } = {}) {
+  let open = [];
+  try { open = await rows(sb.from('sessions').select('*').in('status', ['draft', 'query']).order('created_at', { ascending: false })); }
+  catch (e) { if (!e.network) throw e; }
+  if (navigator.onLine) await refreshFromServer().catch(() => {});
+  const active = await getActive();
+  if (!open.length && !(active && ['running', 'paused'].includes(active.status)) && navigator.onLine) { onEmpty?.(); return; }
+  const timer = h('div');
+  const cleanupTimer = await timerCard(timer, { exams: [], tasks: [] }, new URLSearchParams(), { allowStart: false });
+  view.replaceChildren(
+    h('section', { class: 'card info' }, h('h2', null, 'Kurze Pause'),
+      h('p', null, 'Dein Konto ist gerade pausiert. Was du schon angefangen hast, kannst du hier noch stoppen und abschicken. Für neue Lerneinheiten frag deine Eltern – dann geht es sofort weiter!')),
+    timer,
+    open.length ? h('section', { class: 'card' }, h('h2', null, 'Noch abschicken'),
+      h('div', { class: 'list' }, open.map((s) => h('a', { class: 'item', href: `#/einheit/${s.id}` },
+        h('div', { class: 'grow' }, sessionSummary(s), s.status === 'query' ? h('div', { class: 'alert small' }, '💬 ', s.review_note) : null),
+        statusBadge(s.status))))) : null,
+    h('button', { class: 'btn ghost', onclick: () => location.reload() }, 'Erneut prüfen'),
+  );
+  return cleanupTimer;
+}
+
+// ---------------------------------------------------------------------------
 // Lerneinheit: Zusammenfassung, Nachweise, Einreichen
 // ---------------------------------------------------------------------------
 export async function childSession(view, { id }) {
+  if (!UUID_RE.test(id)) { view.replaceChildren(empty('Lerneinheit nicht gefunden.')); return; }
   let s = null;
   try { s = (await rows(sb.from('sessions').select('*').eq('id', id)))[0] ?? null; }
   catch (e) { if (!e.network) throw e; }
@@ -475,7 +516,8 @@ export async function calendarView(view, { parent = false, childId = null } = {}
 }
 
 /** Termin-Übersicht (Kind und Eltern): Aufgaben, Vorbereitungszeit, Fotos, Ergebnis */
-export async function examPage(view, { id }, { parent = false, onEdit } = {}) {
+export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDelete } = {}) {
+  if (!UUID_RE.test(id)) { view.replaceChildren(empty('Termin nicht gefunden.')); return; }
   const ov = await call('exam_overview', { p_exam: id });
   const e = ov.exam;
   const s = subjectById(e.subject_id);
@@ -483,7 +525,7 @@ export async function examPage(view, { id }, { parent = false, onEdit } = {}) {
   const dl = diffDays(e.exam_date, today);
   const lead = leadOf(e, fam().default_lead_days);
   const tasks = ov.tasks.filter((t) => !t.hidden);
-  const reload = () => examPage(view, { id }, { parent, onEdit });
+  const reload = () => examPage(view, { id }, { parent, onEdit, onPhotoDelete });
 
   const editTask = async (t) => {
     const r = await modal((close) => {
@@ -493,11 +535,15 @@ export async function examPage(view, { id }, { parent = false, onEdit } = {}) {
       return h('div', null, h('h3', null, t ? 'Aufgabe ändern' : 'Aufgabe hinzufügen'),
         field('Tag', date), field('Was?', title), field('Minuten (Vorschlag)', minutes, 'Längeres Lernen wird trotzdem vollständig vergütet.'),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
-          h('button', { class: 'btn primary', onclick: () => close({ date: date.value, title: title.value, minutes: +minutes.value }) }, 'Speichern')));
+          action('Speichern', async () => {
+            if (!date.value) { date.focus(); throw new Error('Bitte einen Tag wählen.'); }
+            if (!title.value.trim()) { title.focus(); throw new Error('Bitte beschreiben, was zu tun ist.'); }
+            if (!(Number.isInteger(+minutes.value) && +minutes.value >= 5 && +minutes.value <= 240)) { minutes.focus(); throw new Error('Bitte 5 bis 240 Minuten eintragen.'); }
+            await call('upsert_task', { p_id: t?.id ?? null, p_exam: id, p_due: date.value, p_title: title.value.trim(), p_minutes: +minutes.value });
+            close(true);
+          }, 'btn primary')));
     });
     if (!r) return;
-    if (!r.title.trim()) { toast('Bitte beschreiben, was zu tun ist.', 'error'); return; }
-    await call('upsert_task', { p_id: t?.id ?? null, p_exam: id, p_due: r.date, p_title: r.title, p_minutes: r.minutes }).catch(showError);
     reload();
   };
 
@@ -529,7 +575,7 @@ export async function examPage(view, { id }, { parent = false, onEdit } = {}) {
     h('section', { class: 'card' }, h('h2', null, `Lerneinheiten (${ov.sessions.length})`),
       ov.sessions.length ? h('div', { class: 'list' }, ov.sessions.map((x) => h(parent ? 'div' : 'a', { class: 'item', href: parent ? undefined : `#/einheit/${x.id}` },
         h('div', { class: 'grow' }, sessionSummary(x)), statusBadge(x.status)))) : empty('Noch keine Lerneinheiten für diesen Termin.'),
-      ov.photos.length ? h('div', null, h('h3', null, 'Fotodokumentation'), photoStrip(ov.photos, { compareHint: parent })) : null),
+      ov.photos.length ? h('div', null, h('h3', null, 'Fotodokumentation'), photoStrip(ov.photos, { compareHint: parent, onDelete: parent ? onPhotoDelete : null })) : null),
     ov.achievement ? h('section', { class: 'card' }, h('h2', null, 'Ergebnis'),
       h('div', { class: 'row between' }, h('span', null, ov.achievement.ungraded ? 'unbenotet' : `Note ${ov.achievement.grade}`), statusBadge(ov.achievement.status)),
       ov.achievement.points_awarded != null ? pointsLine(ov.achievement.points_awarded) : null) : null,
@@ -554,7 +600,7 @@ export async function achievementForm(view, { id }) {
   const isNew = id === 'neu';
   const aid = isNew ? (sessionStorage.getItem('lh-new-ach') ?? crypto.randomUUID()) : id;
   if (isNew) sessionStorage.setItem('lh-new-ach', aid);
-  let a = isNew ? null : (await rows(sb.from('achievements').select('*').eq('id', id)))[0];
+  let a = isNew || !UUID_RE.test(id) ? null : (await rows(sb.from('achievements').select('*').eq('id', id)))[0];
   if (!isNew && !a) { view.replaceChildren(empty('Nicht gefunden.')); return; }
   const photos = a ? await rows(sb.from('photos').select('*').eq('achievement_id', aid).is('deleted_at', null)) : [];
   const editable = !a || ['draft', 'query'].includes(a.status);
@@ -644,12 +690,17 @@ export async function childWallet(view) {
       return h('div', null, h('h3', null, '🎯 Sparziel'), field('Wofür sparst du?', name), field('Wie viele Punkte?', eur, 'Tipp: Schau im 🎁 Shop, was dein Wunsch kostet.'),
         h('p', { class: 'muted small' }, 'Ein Sparziel reserviert keine Punkte – es zeigt nur deinen Fortschritt.'),
         h('div', { class: 'row end' }, ov.goal ? h('button', { class: 'btn ghost', onclick: () => close({ clear: true }) }, 'Entfernen') : null,
-          h('button', { class: 'btn primary', onclick: () => close({ name: name.value.trim(), cents: Math.round(+eur.value) }) }, 'Speichern')));
+          action('Speichern', async () => {
+            const cents = Math.round(+eur.value);
+            if (!name.value.trim()) { name.focus(); throw new Error('Bitte schreib auf, wofür du sparst.'); }
+            if (!(cents >= 100 && cents <= 10000000)) { eur.focus(); throw new Error('Bitte mindestens 100 Punkte eintragen.'); }
+            await call('set_savings_goal', { p_name: name.value.trim(), p_target_cents: cents });
+            close({ saved: true });
+          }, 'btn primary')));
     });
     if (!r) return;
     try {
       if (r.clear) await call('set_savings_goal', { p_name: null, p_target_cents: null });
-      else { if (!r.name || !(r.cents >= 100)) throw new Error('Bitte Name und Punkte (mind. 100) angeben.'); await call('set_savings_goal', { p_name: r.name, p_target_cents: r.cents }); }
       childWallet(view);
     } catch (e) { showError(e); }
   };
@@ -673,7 +724,7 @@ export async function childWallet(view) {
           await call('payout_request', { p_id: crypto.randomUUID(), p_points: p });
           toast('Angefragt!', 'ok'); childWallet(view);
         }, 'btn primary'))
-        : h('p', { class: 'muted' }, `Taschengeld kannst du ab ${fmtPoints(ov.payout_min)} verfügbaren Punkten in ${fmtPoints(ov.payout_step)}er-Schritten anfragen. Restpunkte bleiben erhalten und verfallen nicht.`),
+        : h('p', { class: 'muted' }, `Taschengeld kannst du ab ${fmtPoints(ov.payout_min)} verfügbaren Punkten in Schritten von ${fmtPoints(ov.payout_step)} Punkten anfragen. Restpunkte bleiben erhalten und verfallen nicht.`),
       requests.length ? h('div', { class: 'list' }, requests.map((r) => h('div', { class: 'item' },
         h('div', { class: 'grow' }, h('b', null, `${fmtPoints(r.points)} Punkte`), h('div', { class: 'muted' }, fmtDateTime(r.requested_at), r.note ? ` · ${r.note}` : '')),
         statusBadge(r.status),
@@ -685,7 +736,7 @@ export async function childWallet(view) {
         h('div', { class: 'medal' }, b.done ? '🏆' : '🔒'), h('b', null, b.title), h('small', null, `${b.progress}/${b.target}`))))),
     h('section', { class: 'card' }, h('h2', null, '📜 Buchungen'),
       ledger.length ? h('div', { class: 'list' }, ledger.map((l) => h('div', { class: 'item' },
-        h('div', { class: 'grow' }, h('b', null, LEDGER_LABEL[l.kind]), h('div', { class: 'muted small' }, fmtDateTime(l.created_at), l.reason ? ` · ${l.reason}` : '')),
+        h('div', { class: 'grow' }, h('b', null, LEDGER_LABEL[l.kind]), h('div', { class: 'muted small' }, fmtDateTime(l.created_at), l.reason ? ` · ${childLedgerReason(l)}` : '')),
         h('b', { class: l.points > 0 ? 'ok' : 'muted' }, `${l.points > 0 ? '+' : ''}${fmtPoints(l.points)}`)))) : empty('Noch keine Buchungen.')),
     pushCard(),
     h('section', { class: 'card' }, h('h2', null, 'ℹ️ So funktionieren die Belohnungen'), ruleExplanation(ov.rule ?? state.rule)),

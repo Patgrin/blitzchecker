@@ -121,3 +121,62 @@ test('Edge Function billing: ohne Berechtigung kein Abgleich', async () => {
     body: JSON.stringify({ event: { app_user_id: uuid() } }) });
   assert.ok([401, 503].includes(res.status), `Status ${res.status}`);
 });
+
+// --- Abnahme 12/2026 ---------------------------------------------------------
+test('Abo-Verwaltungslink (management_url) ist für Kinder auf keinem Weg lesbar', async () => {
+  const f = await makeFamily('mgmt1', { plus: false, exams: false });
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() + 864e5).toISOString() });
+  await db().query(`update family_plus set management_url = 'https://example.com/portal/geheim' where family_id = $1`, [f.familyId]);
+  // Eltern sehen den Link
+  assert.equal((await rpc(f.parent, 'whoami')).plus.management_url, 'https://example.com/portal/geheim');
+  assert.equal((await f.parent.from('family_plus').select('*')).data.length, 1);
+  // Kind: weder über whoami noch über die Tabelle noch über andere Abfragen
+  const who = await rpc(f.child, 'whoami');
+  assert.equal(who.plus.active, true, 'den Plus-Status selbst kennt das Kind weiterhin');
+  assert.equal(who.plus.management_url ?? null, null);
+  assert.doesNotMatch(JSON.stringify(who), /geheim/);
+  assert.deepEqual((await f.child.from('family_plus').select('*')).data ?? [], []);
+  assert.deepEqual((await f.child.from('family_plus').select('management_url').eq('family_id', f.familyId)).data ?? [], []);
+  assert.doesNotMatch(JSON.stringify(await rpc(f.child, 'child_overview', { p_child: f.childId })), /geheim/);
+  assert.doesNotMatch(JSON.stringify((await f.child.from('families').select('*')).data), /geheim/);
+});
+
+test('Plus läuft während einer Lerneinheit ab: Begonnenes lässt sich pausieren, stoppen und einreichen – aber nicht fortsetzen oder neu starten', async () => {
+  const f = await makeFamily('plus7', { plus: false, exams: false });
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() + 864e5).toISOString() });
+  const c2 = await addChild(f, 'Ben');
+  const start = (id) => rpc(c2.client, 'session_start', { p_id: id, p_event_id: uuid(), p_subject: f.subj.D, p_goal: 'Lesen', p_exam: null, p_task: null });
+  const ev = (id, kind) => rpc(c2.client, 'session_event', { p_session: id, p_event_id: uuid(), p_kind: kind });
+  const upd = (id) => rpc(c2.client, 'session_update', { p_session: id, p_subject: f.subj.D, p_goal: 'Lesen', p_exam: null, p_task: null, p_note: null, p_no_photo: true, p_no_photo_desc: 'Mündlich abgefragt' });
+  const s1 = uuid();
+  await start(s1);
+
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() - 1000).toISOString() });
+  assert.equal((await rpc(c2.client, 'whoami')).plus.member_active, false);
+  // laufende Einheit: Pause geht, Weiterlernen nicht, Stoppen und Einreichen gehen
+  assert.equal((await ev(s1, 'pause')).status, 'paused');
+  await rejects(ev(s1, 'resume'), 'PLUS');
+  assert.equal((await ev(s1, 'stop')).status, 'draft');
+  await upd(s1);
+  assert.equal((await rpc(c2.client, 'session_submit', { p_session: s1 })).status, 'submitted');
+  // die Gratis-Grenze bleibt: kein Neustart, kein Bonus-Umweg, keine fremde Einheit
+  await rejects(start(uuid()), 'PLUS');
+  await rejects(rpc(c2.client, 'payout_request', { p_id: uuid(), p_points: 1000 }));
+  const foreign = await sessionWithSeconds(f, 600, { submit: false });
+  await rejects(ev(foreign, 'pause'));
+  await rejects(rpc(c2.client, 'session_submit', { p_session: foreign }));
+  await rejects(rpc(c2.client, 'session_submit', { p_session: uuid() }));
+  // Eltern geben frei, die Punkte kommen an
+  await rpc(f.parent, 'approve_session', { p_session: s1, p_confirmed_seconds: 1200, p_correction_reason: 'Zeit bestätigt', p_ack_flags: true });
+  assert.equal((await rpc(f.parent, 'child_overview', { p_child: c2.id })).balance, 25);
+
+  // Entwurf, der beim Ablauf schon gestoppt war, lässt sich verwerfen; laufende Einheit direkt stoppen
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() + 864e5).toISOString() });
+  const s2 = uuid(), s3 = uuid();
+  await start(s2); await ev(s2, 'stop');
+  await start(s3);
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() - 1000).toISOString() });
+  assert.equal((await rpc(c2.client, 'session_discard', { p_session: s2 })).status, 'discarded');
+  assert.equal((await ev(s3, 'stop')).status, 'draft');
+  await rejects(start(uuid()), 'PLUS');
+});
