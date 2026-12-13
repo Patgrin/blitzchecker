@@ -69,7 +69,7 @@ const footer = () => `
       <li><a href="/ratgeber/">Ratgeber</a></li><li><a href="/ratgeber/belohnungssystem-lernen/">Belohnungssystem fürs Lernen</a></li>
       <li><a href="/ratgeber/handyzeit-als-belohnung/">Handyzeit als Belohnung</a></li><li><a href="/faq/">Häufige Fragen</a></li></ul></div>
     <div><h2>Über uns</h2><ul>
-      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li><li><a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></li></ul></div>
+      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li><li><a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></li><li><a href="/erstattung/">Erstattung &amp; Widerruf</a></li></ul></div>
   </div>
   <div class="foot-bottom"><span>© {{YEAR}} Grinity e.U. · Schwanenstadt, Österreich</span><span>Ohne Werbung · Ohne Tracking · Server in der EU</span></div>
 </div></footer>`;

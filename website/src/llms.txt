@@ -37,4 +37,5 @@ Blitzchecker ist eine Lern- und Belohnungs-App für Familien (Deutsch). Kinder e
 - [Kontakt & Support]({{SITE}}/kontakt/)
 - [Datenschutzerklärung]({{SITE}}/datenschutz/)
 - [Nutzungsbedingungen]({{SITE}}/nutzungsbedingungen/): Gratis/Plus, Abo, Kündigung
+- [Erstattung & Widerruf]({{SITE}}/erstattung/): 14 Tage Test, 14 Tage Geld zurück nach der ersten Zahlung
 - [Impressum]({{SITE}}/impressum/)
