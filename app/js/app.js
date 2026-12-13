@@ -114,7 +114,9 @@ function showLogin() {
         h('a', { href: site + '/', target: '_blank', rel: 'noopener' }, 'Was ist Blitzchecker?'),
         h('a', { href: site + '/faq/', target: '_blank', rel: 'noopener' }, 'Hilfe'),
         h('a', { href: site + '/impressum/', target: '_blank', rel: 'noopener' }, 'Impressum'),
-        h('a', { href: site + '/datenschutz/', target: '_blank', rel: 'noopener' }, 'Datenschutz')))));
+        h('a', { href: site + '/datenschutz/', target: '_blank', rel: 'noopener' }, 'Datenschutz'),
+        h('a', { href: site + '/nutzungsbedingungen/', target: '_blank', rel: 'noopener' }, 'Nutzungsbedingungen'),
+        h('a', { href: site + '/erstattung/', target: '_blank', rel: 'noopener' }, 'Erstattung & Widerruf')))));
 }
 
 function showFamilySetup() {
