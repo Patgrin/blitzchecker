@@ -36,6 +36,18 @@ test('Gekündigt: Plus bleibt bis zum Ablauf aktiv, Kündigung wird gemeldet', (
   assert.equal(plusFromSubscriber(sub, { now: Date.parse('2026-12-28T00:00:00Z') }).active, false);
 });
 
+test('Erstattung: volle beendet Plus sofort, Teilerstattung und frühere Zeiträume nicht', () => {
+  const refunded = (over) => {
+    const sub = subscriber(false, '2027-12-13T11:57:16Z');
+    Object.assign(sub.subscriptions.pri_1, { purchase_date: '2026-12-13T11:57:16Z', refunded_at: '2026-12-13T12:10:01Z', price: { amount: 0, currency: 'EUR' }, ...over });
+    return plusFromSubscriber(sub, { now: Date.parse('2026-12-13T12:30:00Z') }).active;
+  };
+  assert.equal(refunded({}), false, 'volle Erstattung (Werte aus dem Sandbox-Test)');
+  assert.equal(refunded({ price: { amount: 30, currency: 'EUR' } }), true, 'Teilerstattung');
+  assert.equal(refunded({ purchase_date: '2026-12-13T12:20:00Z', price: { amount: 39.99, currency: 'EUR' } }), true, 'danach neu bezahlt');
+  assert.equal(refunded({ refunded_at: null }), true, 'Testphase: Preis 0, aber nichts erstattet');
+});
+
 test('Abgelaufen, unbefristet und ohne Entitlement', () => {
   assert.equal(plusFromSubscriber(subscriber(false, '2026-12-01T00:00:00Z'), { now }).active, false);
   assert.equal(plusFromSubscriber(subscriber(false, null), { now }).active, true);

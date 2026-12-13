@@ -113,7 +113,7 @@ export async function buyPlus() {
         h('span', { class: 'plus-price' }, prod.currentPrice.formattedPrice),
         trial ? h('small', null, `${trial} kostenlos testen`) : null);
     })),
-    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Auch Rechnung und E-Mails zum Abo kommen von Paddle. Jederzeit kündbar. Preise inkl. USt.'),
+    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Auch Rechnung und E-Mails zum Abo kommen von Paddle, auf dem Kontoauszug steht „PADDLE.NET* GRINITYE“. Jederzeit kündbar. Preise inkl. USt.'),
     h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close(null) }, 'Abbrechen'))));
   if (!pkg) return;
   try {
@@ -129,8 +129,8 @@ export async function buyPlus() {
 }
 
 /** Server gleicht den Status mit RevenueCat ab (nach Kauf oder auf Knopfdruck). */
-export async function syncPlus() {
-  for (let i = 0; i < 4; i++) {
+export async function syncPlus(tries = 4) {
+  for (let i = 0; i < tries; i++) {
     const res = await sb.functions.invoke('billing', { body: { action: 'sync' } });
     if (!res.error) { await refreshPlus(); if (isPlus()) return true; }
     await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
@@ -145,7 +145,7 @@ function refreshOnReturn(card) {
   const onShow = async () => {
     if (document.visibilityState !== 'visible') return;
     stopRefresh?.();
-    try { await syncPlus(); } catch (e) { console.error(e); return; }
+    try { await syncPlus(1); } catch (e) { console.error(e); return; }
     if (card.isConnected) card.replaceWith(plusCard());
   };
   document.addEventListener('visibilitychange', onShow);
@@ -167,14 +167,20 @@ export function plusCard() {
       p.environment === 'SANDBOX' ? h('p', { class: 'muted small' }, 'Testmodus (Sandbox)') : null);
     return card;
   }
-  return h('section', { class: 'card plus-card' },
+  // Plus aus, aber das Abo läuft bei Paddle weiter (z. B. Zahlung erstattet, nicht gekündigt) → sonst käme später wieder eine Abbuchung
+  const open = p.management_url && !p.cancelled_at && p.expires_at && Date.parse(p.expires_at) > Date.now();
+  const card = h('section', { class: 'card plus-card' },
     h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Mehr für eure Familie')),
+    open ? h('div', { class: 'plus-reason' },
+      h('p', null, `Plus ist beendet, euer Abo bei Paddle ist aber noch nicht gekündigt. Ohne Kündigung wird am ${fmtDate(p.expires_at.slice(0, 10))} wieder abgebucht.`),
+      h('a', { class: 'btn ghost small', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, 'Abo jetzt kündigen')) : null,
     h('ul', { class: 'plus-list' }, PLUS_FEATURES.map(([i, t, d]) => h('li', null, h('span', { class: 'ico' }, i), h('div', null, h('b', null, t), h('small', null, d))))),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn primary', onclick: () => (plusReady() ? buyPlus() : plusDialog()) }, plusReady() ? 'Plus holen' : 'Plus – bald verfügbar'),
       plusReady() ? h('button', { class: 'btn ghost small', onclick: async () => {
         try { toast(await syncPlus() ? 'Plus ist aktiv.' : 'Kein aktives Plus-Abo gefunden.', 'info'); } catch (e) { showError(e); }
       } }, 'Kauf wiederherstellen') : null));
+  return card;
 }
 
 /** Ansicht für pausierte Zusatzkonten (Plus abgelaufen). */
