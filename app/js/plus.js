@@ -93,7 +93,7 @@ export async function buyPlus() {
         h('span', { class: 'plus-price' }, prod.currentPrice.formattedPrice),
         trial ? h('small', null, `${trial} kostenlos testen`) : null);
     })),
-    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Jederzeit kündbar. Preise inkl. USt.'),
+    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Auch Rechnung und E-Mails zum Abo kommen von Paddle. Jederzeit kündbar. Preise inkl. USt.'),
     h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close(null) }, 'Abbrechen'))));
   if (!pkg) return;
   try {
@@ -118,16 +118,34 @@ export async function syncPlus() {
   return false;
 }
 
+/** Nach der Rückkehr aus dem Paddle-Kundenportal den Status neu holen, damit z. B. eine Kündigung sofort sichtbar ist. */
+let stopRefresh = null;
+function refreshOnReturn(card) {
+  stopRefresh?.();
+  const onShow = async () => {
+    if (document.visibilityState !== 'visible') return;
+    stopRefresh?.();
+    try { await syncPlus(); } catch (e) { console.error(e); return; }
+    if (card.isConnected) card.replaceWith(plusCard());
+  };
+  document.addEventListener('visibilitychange', onShow);
+  stopRefresh = () => { document.removeEventListener('visibilitychange', onShow); stopRefresh = null; };
+}
+
 /** Karte in „Mehr“: Status, Vorteile, Kaufen bzw. Verwalten. */
 export function plusCard() {
   const p = state.plus ?? {};
   if (p.active) {
-    return h('section', { class: 'card plus-card on' },
+    const until = p.expires_at ? fmtDate(p.expires_at.slice(0, 10)) : null;
+    const card = h('section', { class: 'card plus-card on' },
       h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Blitzchecker Plus ist aktiv')),
       h('p', null, p.forever ? 'Dauerhaft freigeschaltet – danke, dass ihr von Anfang an dabei seid!'
-        : p.expires_at ? `Verlängert sich bzw. läuft bis ${fmtDate(p.expires_at.slice(0, 10))}.` : 'Unbefristet freigeschaltet.'),
-      p.management_url ? h('a', { class: 'btn ghost', href: p.management_url, target: '_blank', rel: 'noopener' }, 'Abo verwalten oder kündigen') : null,
+        : !until ? 'Unbefristet freigeschaltet.'
+          : p.cancelled_at ? `Gekündigt. Plus läuft noch bis ${until}, danach wird nichts mehr abgebucht.` : `Verlängert sich automatisch am ${until}.`),
+      p.management_url ? h('a', { class: 'btn ghost', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, p.cancelled_at ? 'Abo verwalten' : 'Abo verwalten oder kündigen') : null,
+      p.management_url ? h('p', { class: 'muted small' }, 'Zahlung und Rechnung laufen über unseren Partner Paddle.') : null,
       p.environment === 'SANDBOX' ? h('p', { class: 'muted small' }, 'Testmodus (Sandbox)') : null);
+    return card;
   }
   return h('section', { class: 'card plus-card' },
     h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Mehr für eure Familie')),

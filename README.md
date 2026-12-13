@@ -92,7 +92,7 @@ Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind daue
 2. **RevenueCat**: Projekt → Web → Paddle verbinden, Produkte importieren, Entitlement **`plus`** anlegen und
    beide Produkte zuordnen, Offering „default“ mit Paketen `$rc_monthly` und `$rc_annual`.
    Webhook auf `https://<projekt>.supabase.co/functions/v1/billing` mit Authorization-Wert `Bearer <RC_WEBHOOK_AUTH>`.
-3. Secrets und Funktionen:
+3. Secrets und Funktionen (vorher die Migration `20261213000001_plus_cancelled.sql` einspielen, `billing` braucht sie):
    ```
    npx supabase secrets set RC_SECRET_API_KEY=sk_… RC_WEBHOOK_AUTH=<zufällig>
    npx supabase functions deploy billing --no-verify-jwt

@@ -102,6 +102,16 @@ test('Plus-Status ist nur lesbar, nicht vom Client änderbar', async () => {
   assert.equal(other.length, 0, 'fremde Familie unsichtbar');
 });
 
+test('whoami meldet Kündigung, Plus bleibt bis zum Ablauf aktiv', async () => {
+  const f = await makeFamily('plus4', { plus: false, exams: false });
+  await setPlus(f.familyId, { active: true, expiresAt: new Date(Date.now() + 864e5).toISOString() });
+  assert.equal((await rpc(f.parent, 'whoami')).plus.cancelled_at, null);
+  await db().query('update family_plus set cancelled_at = now() where family_id = $1', [f.familyId]);
+  const p = (await rpc(f.parent, 'whoami')).plus;
+  assert.equal(p.active, true);
+  assert.ok(p.cancelled_at);
+});
+
 test('Edge Function billing: ohne Berechtigung kein Abgleich', async () => {
   const e = env();
   const res = await fetch(`${e.API_URL}/functions/v1/billing`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
