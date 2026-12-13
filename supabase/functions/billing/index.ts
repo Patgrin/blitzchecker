@@ -4,10 +4,13 @@
 //  2. App nach dem Kauf: Aufruf mit Supabase-Sitzung und { action: "sync" } → gleicht die eigene Familie ab.
 // RevenueCat-App-User-ID = families.id (alle Eltern einer Familie teilen sich das Abo).
 // Secrets: RC_SECRET_API_KEY (RevenueCat, geheimer API-Schlüssel), RC_WEBHOOK_AUTH, optional RC_ENTITLEMENT (Standard „plus“).
+// Testkäufe (Sandbox) werden ignoriert, außer RC_ALLOW_SANDBOX=true – nur lokal setzen, nie in Produktion.
 import { createClient } from "@supabase/supabase-js";
+import { plusFromSubscriber } from "./status.js";
 
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "*").split(",").map((s) => s.trim());
 const ENTITLEMENT = Deno.env.get("RC_ENTITLEMENT") ?? "plus";
+const ALLOW_SANDBOX = Deno.env.get("RC_ALLOW_SANDBOX") === "true";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function cors(req: Request): Record<string, string> {
@@ -39,19 +42,7 @@ export async function fetchPlus(appUserId: string, apiKey: string, fetcher = fet
   });
   if (!res.ok) throw new Error(`RevenueCat ${res.status}`);
   const sub = (await res.json())?.subscriber ?? {};
-  const ent = sub.entitlements?.[ENTITLEMENT];
-  if (!ent) return { active: false, expires_at: null, product_id: null, store: null, environment: null, management_url: sub.management_url ?? null };
-  const expires = ent.expires_date ?? null;
-  const product = ent.product_identifier ?? null;
-  const s = product ? sub.subscriptions?.[product] : null;
-  return {
-    active: expires === null || Date.parse(expires) > Date.now(),
-    expires_at: expires,
-    product_id: product,
-    store: s?.store ?? null,
-    environment: s ? (s.is_sandbox ? "SANDBOX" : "PRODUCTION") : null,
-    management_url: sub.management_url ?? null,
-  };
+  return plusFromSubscriber(sub, { entitlement: ENTITLEMENT, allowSandbox: ALLOW_SANDBOX });
 }
 
 Deno.serve(async (req) => {

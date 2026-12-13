@@ -98,7 +98,9 @@ Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind daue
    npx supabase functions deploy billing --no-verify-jwt
    npx supabase functions deploy family-admin --no-verify-jwt
    ```
-4. GitHub-Variable `REVENUECAT_WEB_KEY` (öffentlicher Web-Billing-Schlüssel `rcb_…`) setzen und neu veröffentlichen.
+   Testkäufe (Sandbox) schalten Plus nur frei, wenn `RC_ALLOW_SANDBOX=true` gesetzt ist. Das gehört nur in die lokale
+   `.local/functions.env`, nie in die Produktion.
+4. GitHub-Variable `REVENUECAT_WEB_KEY` (öffentlicher Schlüssel der Paddle-Verbindung, `pdl_…`) setzen und neu veröffentlichen.
    Ohne Variable zeigt die App „Plus – bald verfügbar“.
 5. Familie manuell freischalten: `update family_plus set forever = true where family_id = '…';`
    (bzw. `insert … on conflict`).

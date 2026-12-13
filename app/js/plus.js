@@ -68,7 +68,7 @@ async function revenuecat() {
   return rcPromise;
 }
 
-const PERIOD = { P1M: 'Monat', P1Y: 'Jahr', P3M: '3 Monate', P6M: '6 Monate', P1W: 'Woche' };
+const PERIOD = { P1M: 'Monat', P1Y: 'Jahr', P12M: 'Jahr', P3M: '3 Monate', P6M: '6 Monate', P1W: 'Woche' };
 
 /** Pakete laden, auswählen lassen und Kauf starten. */
 export async function buyPlus() {
