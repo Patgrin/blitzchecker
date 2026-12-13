@@ -33,7 +33,7 @@ function safeEqual(a: string, b: string) {
   return d === 0;
 }
 
-type Plus = { active: boolean; expires_at: string | null; cancelled_at: string | null; product_id: string | null; store: string | null; environment: string | null; management_url: string | null };
+type Plus = { active: boolean; expires_at: string | null; cancelled_at: string | null; billing_issue_at: string | null; product_id: string | null; store: string | null; environment: string | null; management_url: string | null };
 
 /** Aktuellen Stand bei RevenueCat abfragen (GET /v1/subscribers/{id}). */
 export async function fetchPlus(appUserId: string, apiKey: string, fetcher = fetch): Promise<Plus> {

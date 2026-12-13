@@ -92,7 +92,7 @@ Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind daue
 2. **RevenueCat**: Projekt → Web → Paddle verbinden, Produkte importieren, Entitlement **`plus`** anlegen und
    beide Produkte zuordnen, Offering „default“ mit Paketen `$rc_monthly` und `$rc_annual`.
    Webhook auf `https://<projekt>.supabase.co/functions/v1/billing` mit Authorization-Wert `Bearer <RC_WEBHOOK_AUTH>`.
-3. Secrets und Funktionen (vorher die Migration `20261213000001_plus_cancelled.sql` einspielen, `billing` braucht sie):
+3. Secrets und Funktionen (vorher immer die Migrationen einspielen, `billing` schreibt in deren Spalten):
    ```
    npx supabase secrets set RC_SECRET_API_KEY=sk_… RC_WEBHOOK_AUTH=<zufällig>
    npx supabase functions deploy billing --no-verify-jwt
@@ -104,6 +104,9 @@ Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind daue
    Ohne Variable zeigt die App „Plus – bald verfügbar“.
 5. Familie manuell freischalten: `update family_plus set forever = true where family_id = '…';`
    (bzw. `insert … on conflict`).
+
+**Fehlgeschlagene Zahlung:** Plus bleibt noch 14 Tage aktiv (`GRACE_DAYS` in `functions/billing/status.js`), die App bittet um eine
+neue Zahlungsart. Danach pausiert Plus, bis bezahlt ist.
 
 **Erstattungen:** Eine volle Erstattung in Paddle (Transactions → Refund) beendet Plus in der App, das Abo läuft bei
 Paddle aber weiter. Deshalb immer zusätzlich das Abo kündigen, sonst wird bei der nächsten Verlängerung wieder abgebucht.

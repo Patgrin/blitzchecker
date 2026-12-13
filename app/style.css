@@ -376,6 +376,7 @@ input[type=color] { padding: .2rem; height: 46px; }
 .plus-list .ico { font-size: 1.4rem; line-height: 1.2; width: 2rem; text-align: center; flex: none; }
 .plus-list b { display: block; } .plus-list small { color: var(--muted); }
 .plus-reason { background: var(--soft); border-radius: 12px; padding: .6rem .8rem; font-weight: 600; }
+.plus-reason.warn { background: #fbe4dc; color: var(--ink); margin-bottom: .8rem; }
 .plus-packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin: .8rem 0; }
 .plus-pkg { position: relative; appearance: none; font: inherit; cursor: pointer; text-align: center; background: #fff; color: var(--ink);
   border: 2px solid var(--ink); border-radius: 16px; padding: 1.1rem .8rem .9rem; display: flex; flex-direction: column; gap: .25rem; align-items: center; box-shadow: var(--pop); }

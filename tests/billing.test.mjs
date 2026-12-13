@@ -12,7 +12,7 @@ const subscriber = (is_sandbox, expires_date = '2026-12-27T10:00:00Z') => ({
 
 test('Echter Kauf schaltet Plus frei', () => {
   assert.deepEqual(plusFromSubscriber(subscriber(false), { now }), {
-    active: true, expires_at: '2026-12-27T10:00:00Z', cancelled_at: null, product_id: 'pri_1', store: 'paddle',
+    active: true, expires_at: '2026-12-27T10:00:00Z', cancelled_at: null, billing_issue_at: null, product_id: 'pri_1', store: 'paddle',
     environment: 'PRODUCTION', management_url: 'https://example.com/portal' });
 });
 
@@ -34,6 +34,24 @@ test('Gekündigt: Plus bleibt bis zum Ablauf aktiv, Kündigung wird gemeldet', (
   assert.equal(p.active, true);
   assert.equal(p.cancelled_at, '2026-12-13T11:35:21Z');
   assert.equal(plusFromSubscriber(sub, { now: Date.parse('2026-12-28T00:00:00Z') }).active, false);
+});
+
+test('Zahlung fehlgeschlagen: 14 Tage Schonfrist, keine Anzeige als Kündigung', () => {
+  const failed = (expires, at) => {
+    const sub = subscriber(false, expires); // Werte aus dem Sandbox-Test: RevenueCat meldet zusätzlich eine „Kündigung“
+    Object.assign(sub.subscriptions.pri_1, { purchase_date: '2026-12-13T15:39:07Z', price: { amount: 0, currency: 'EUR' }, refunded_at: null,
+      billing_issues_detected_at: '2026-12-13T15:40:01Z', unsubscribe_detected_at: '2026-12-13T15:40:06Z' });
+    return plusFromSubscriber(sub, { now: Date.parse(at) });
+  };
+  const p = failed('2027-01-13T15:39:07Z', '2026-12-13T16:00:00Z');
+  assert.equal(p.active, true);
+  assert.equal(p.cancelled_at, null);
+  assert.equal(p.billing_issue_at, '2026-12-13T15:40:01Z');
+  assert.equal(p.expires_at, '2026-12-27T15:40:01.000Z');
+  assert.equal(failed('2027-12-13T15:39:07Z', '2026-12-28T00:00:00Z').active, false, 'Jahresabo: nach 14 Tagen Schluss');
+  assert.equal(failed('2026-12-20T00:00:00Z', '2026-12-13T16:00:00Z').expires_at, '2026-12-20T00:00:00Z', 'früheres Ende bleibt');
+  const over = failed('2026-12-20T00:00:00Z', '2026-12-21T00:00:00Z');
+  assert.deepEqual([over.active, over.billing_issue_at], [false, null], 'Abo von Paddle beendet: normaler Neukauf');
 });
 
 test('Erstattung: volle beendet Plus sofort, Teilerstattung und frühere Zeiträume nicht', () => {

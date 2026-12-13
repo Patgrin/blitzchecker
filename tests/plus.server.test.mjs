@@ -110,6 +110,9 @@ test('whoami meldet Kündigung, Plus bleibt bis zum Ablauf aktiv', async () => {
   const p = (await rpc(f.parent, 'whoami')).plus;
   assert.equal(p.active, true);
   assert.ok(p.cancelled_at);
+  assert.equal(p.billing_issue_at, null);
+  await db().query('update family_plus set cancelled_at = null, billing_issue_at = now() where family_id = $1', [f.familyId]);
+  assert.ok((await rpc(f.parent, 'whoami')).plus.billing_issue_at);
 });
 
 test('Edge Function billing: ohne Berechtigung kein Abgleich', async () => {

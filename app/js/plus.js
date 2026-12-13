@@ -159,7 +159,10 @@ export function plusCard() {
     const until = p.expires_at ? fmtDate(p.expires_at.slice(0, 10)) : null;
     const card = h('section', { class: 'card plus-card on' },
       h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Blitzchecker Plus ist aktiv')),
-      h('p', null, p.forever ? 'Dauerhaft freigeschaltet – danke, dass ihr von Anfang an dabei seid!'
+      !p.forever && p.billing_issue_at ? h('div', { class: 'plus-reason warn' },
+        h('p', null, `Die letzte Zahlung hat nicht geklappt. Bitte aktualisiere deine Zahlungsart, sonst endet Plus am ${until}.`),
+        p.management_url ? h('a', { class: 'btn primary small', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, 'Zahlungsart aktualisieren') : null)
+      : h('p', null, p.forever ? 'Dauerhaft freigeschaltet – danke, dass ihr von Anfang an dabei seid!'
         : !until ? 'Unbefristet freigeschaltet.'
           : p.cancelled_at ? `Gekündigt. Plus läuft noch bis ${until}, danach wird nichts mehr abgebucht.` : `Verlängert sich automatisch am ${until}.`),
       p.management_url ? h('a', { class: 'btn ghost', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, p.cancelled_at ? 'Abo verwalten' : 'Abo verwalten oder kündigen') : null,
@@ -169,14 +172,18 @@ export function plusCard() {
   }
   // Plus aus, aber das Abo läuft bei Paddle weiter (z. B. Zahlung erstattet, nicht gekündigt) → sonst käme später wieder eine Abbuchung
   const open = p.management_url && !p.cancelled_at && p.expires_at && Date.parse(p.expires_at) > Date.now();
+  const unpaid = p.management_url && p.billing_issue_at;
   const card = h('section', { class: 'card plus-card' },
     h('div', { class: 'plus-head' }, h('span', { class: 'plus-badge big' }, 'Plus'), h('h2', null, 'Mehr für eure Familie')),
-    open ? h('div', { class: 'plus-reason' },
+    unpaid ? h('div', { class: 'plus-reason warn' },
+      h('p', null, 'Plus ist pausiert, weil die letzte Zahlung nicht geklappt hat. Mit einer neuen Zahlungsart geht es weiter.'),
+      h('a', { class: 'btn primary small', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, 'Zahlungsart aktualisieren')) : null,
+    open && !unpaid ? h('div', { class: 'plus-reason' },
       h('p', null, `Plus ist beendet, euer Abo bei Paddle ist aber noch nicht gekündigt. Ohne Kündigung wird am ${fmtDate(p.expires_at.slice(0, 10))} wieder abgebucht.`),
       h('a', { class: 'btn ghost small', href: p.management_url, target: '_blank', rel: 'noopener', onclick: () => refreshOnReturn(card) }, 'Abo jetzt kündigen')) : null,
     h('ul', { class: 'plus-list' }, PLUS_FEATURES.map(([i, t, d]) => h('li', null, h('span', { class: 'ico' }, i), h('div', null, h('b', null, t), h('small', null, d))))),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn primary', onclick: () => (plusReady() ? buyPlus() : plusDialog()) }, plusReady() ? 'Plus holen' : 'Plus – bald verfügbar'),
+      unpaid ? null : h('button', { class: 'btn primary', onclick: () => (plusReady() ? buyPlus() : plusDialog()) }, plusReady() ? 'Plus holen' : 'Plus – bald verfügbar'), // sonst zweites Abo
       plusReady() ? h('button', { class: 'btn ghost small', onclick: async () => {
         try { toast(await syncPlus() ? 'Plus ist aktiv.' : 'Kein aktives Plus-Abo gefunden.', 'info'); } catch (e) { showError(e); }
       } }, 'Kauf wiederherstellen') : null));
