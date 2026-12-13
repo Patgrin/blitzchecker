@@ -8,9 +8,10 @@ import * as child from './views/child.js';
 import * as parent from './views/parent.js';
 import { syncPush, detachPush } from './push.js';
 import { maybeStartTour } from './tour.js';
+import cfg from './config.js';
 import { BRAND } from './brand.js';
 import { buddySvg } from './buddy.js';
-import { applyPlus, plusDialog, pausedView } from './plus.js';
+import { applyPlus, recheckExpiredPlus, plusDialog, pausedView } from './plus.js';
 
 export const APP_VERSION = '1.1.0';
 const root = document.getElementById('app');
@@ -32,6 +33,7 @@ async function boot() {
     return showFamilySetup();
   }
   state.me = who.member; state.family = who.family; applyPlus(who);
+  if (await recheckExpiredPlus(who)) await kvSet(`who:${uid}`, { ...who, family: state.family, plus: state.plus });
   if (state.plus.member_active === false) { root.replaceChildren(pausedView(logout)); return; }
   try { await loadBase(); await kvSet(`base:${uid}`, { s: state.subjects, m: state.members, r: state.rule }); }
   catch (e) {
@@ -54,7 +56,9 @@ function showLogin() {
   const render = () => {
     const tabs = h('div', { class: 'tabs' },
       [['child', 'Ich bin das Kind'], ['parent', 'Eltern'], ['new', 'Neu einrichten']].map(([k, l]) =>
-        h('button', { class: mode === k ? 'on' : '', onclick: () => { mode = k; render(); } }, l)));
+        k === 'new' && !cfg.registrationOpen // gesperrt, bis die Variable REGISTRATION_OPEN gesetzt ist (siehe README)
+          ? h('button', { class: 'soon', disabled: true }, l, h('small', null, 'bald'))
+          : h('button', { class: mode === k ? 'on' : '', onclick: () => { mode = k; render(); } }, l)));
     let form;
     if (mode === 'child') {
       const user = h('input', { autocapitalize: 'none', autocomplete: 'username', placeholder: 'Benutzername' });

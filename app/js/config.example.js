@@ -7,4 +7,5 @@ export default {
   childEmailDomain: 'kinder.lernheld.invalid',
   vapidPublicKey: '', // öffentlicher VAPID-Schlüssel für Push (npm run push:keys); leer = Push aus
   revenuecatKey: '', // öffentlicher RevenueCat-Web-Billing-Schlüssel (rcb_…); leer = „Plus bald verfügbar“
+  registrationOpen: false, // true = neue Familien können sich registrieren („Neu einrichten“)
 };

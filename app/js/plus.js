@@ -6,6 +6,7 @@ import { sb, call } from './api.js';
 import { h, modal, toast, showError } from './ui.js';
 import { state } from './views/common.js';
 import { fmtDate } from './lib/dates.js';
+import { needsPlusCheck } from './lib/plus-check.js';
 
 export const PLUS_FEATURES = [
   ['👫', 'Mehrere Kinder', 'Für Geschwister – jedes Kind mit eigenem Konto, eigenen Punkten und eigenem Stormi.'],
@@ -30,6 +31,25 @@ export async function refreshPlus() {
   const who = await call('whoami');
   state.family = who.family; applyPlus(who);
   return state.plus;
+}
+
+/**
+ * Sicherheitsnetz beim Start: Plus abgelaufen → einmal bei RevenueCat nachfragen, falls die Verlängerung nicht gemeldet wurde.
+ * Höchstens 5 s, Fehler bleiben still. Liefert true, wenn Plus dadurch wieder aktiv ist.
+ */
+export async function recheckExpiredPlus(who) {
+  const key = `plus-check:${state.family.id}`;
+  let last = 0;
+  try { last = Number(localStorage.getItem(key)) || 0; } catch { /* Speicher gesperrt */ }
+  const now = Date.now();
+  if (!needsPlusCheck(who?.plus, last, now)) return false;
+  try { localStorage.setItem(key, String(now)); } catch { /* egal */ }
+  const ask = async () => {
+    const res = await sb.functions.invoke('billing', { body: { action: 'sync' } });
+    if (!res.error) await refreshPlus();
+  };
+  try { await Promise.race([ask(), new Promise((r) => setTimeout(r, 5000))]); } catch (e) { console.warn('Plus-Abgleich', e); }
+  return isPlus();
 }
 
 /** Kleines Abzeichen neben Plus-Funktionen */

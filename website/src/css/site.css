@@ -69,6 +69,10 @@ p { margin: 0 0 1em; }
 .btn.petrol { background: var(--petrol); color: var(--white); }
 .btn.petrol:hover { background: var(--petrol-d); color: var(--white); }
 .btn svg { width: 1.2em; height: 1.2em; flex: none; }
+.btn.soon, .btn.soon:hover, .btn.soon:active { background: #e6e3dc; color: #55596a; border-color: #8d90a0; box-shadow: none; transform: none; cursor: not-allowed; }
+.soon-note { margin: 1rem 0 0; font-size: 1rem; }
+.hero .soon-note a { color: inherit; }
+.pricing + .soon-note { text-align: center; margin-top: 1.5rem; }
 .btn-row { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; }
 
 /* ---------- Hero ---------- */
@@ -258,6 +262,7 @@ section { scroll-margin-top: 80px; }
 .foot-bottom { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid #26314d; display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; justify-content: space-between; font-size: .92rem; }
 @media (max-width: 860px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-grid > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 380px) { .foot-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { .prose th, .prose td { padding: .6rem .55rem; overflow-wrap: break-word; hyphens: auto; } .page-head h1 { font-size: 1.72rem; overflow-wrap: break-word; } }
 
 /* Einblenden beim Scrollen (nur wenn JS aktiv) */
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }

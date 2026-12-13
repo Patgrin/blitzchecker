@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { addDays, diffDays, prepStart, weekStart, viennaDate, relDays, fmtDate } from '../app/js/lib/dates.js';
 import { euro, fmtPoints, clock, duration, timePoints, gradePoints, level } from '../app/js/lib/points.js';
 import { activeSeconds, timerState, currentStretch } from '../app/js/lib/timer.js';
+import { needsPlusCheck } from '../app/js/lib/plus-check.js';
 import { activePreparations, reminders, dayAgenda, prepPrompt } from '../app/js/lib/plan.js';
 
 const rule = { grade_points: { schularbeit: [2000, 1000, 500, 0, 0], test: [500, 250, 150, 0, 0], portfolio: [1000, 500, 250, 0, 0], referat: [1000, 500, 250, 0, 0] } };
@@ -96,4 +97,19 @@ test('Planung: aktive Vorbereitungen, Hinweise ohne Duplikate, Überschneidungen
   assert.equal(dayAgenda(exams, tasks, '2027-01-06').length, 2); // Überschneidung sichtbar
   const dayBefore = reminders({ exams, tasks: [], subjects, today: '2027-01-12', defaultLead: 7 });
   assert.ok(dayBefore.some((r) => r.type === 'day_before' && r.exam.id === 'e1'));
+});
+
+test('Plus-Sicherheitsnetz: fragt nur bei abgelaufenem Abo nach, anfangs alle 5 min, später täglich', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z'), min = 60e3, day = 864e5;
+  const exp = (ms) => ({ active: false, forever: false, expires_at: new Date(now - ms).toISOString() });
+  assert.equal(needsPlusCheck(exp(min), 0, now), true);
+  assert.equal(needsPlusCheck(exp(min), now - 4 * min, now), false);
+  assert.equal(needsPlusCheck(exp(min), now - 5 * min, now), true);
+  assert.equal(needsPlusCheck(exp(10 * day), now - 3 * 60 * min, now), false);
+  assert.equal(needsPlusCheck(exp(10 * day), now - day, now), true);
+  assert.equal(needsPlusCheck(exp(min), now + day, now), true, 'Uhr war verstellt');
+  assert.equal(needsPlusCheck({ ...exp(min), active: true }, 0, now), false);
+  assert.equal(needsPlusCheck({ active: false, expires_at: null }, 0, now), false, 'nie ein Abo');
+  assert.equal(needsPlusCheck(exp(-day), 0, now), false, 'noch nicht abgelaufen');
+  assert.equal(needsPlusCheck(undefined, 0, now), false);
 });

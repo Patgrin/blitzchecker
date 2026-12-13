@@ -105,7 +105,13 @@ Familien, die vor der Migration `20261211000001_plus.sql` existierten, sind daue
 5. Familie manuell freischalten: `update family_plus set forever = true where family_id = '…';`
    (bzw. `insert … on conflict`).
 
-### 5. Erste Schritte in der App
+### 5. Registrierung für neue Familien öffnen
+Bis zum Start ist sie gesperrt; bestehende Konten melden sich normal an. Zum Öffnen alle drei Stellen ändern:
+1. Supabase: **Authentication → „Allow new users to sign up“** einschalten (vorher eigenen Mailversand einrichten).
+2. App: GitHub-Variable `REGISTRATION_OPEN` = `true` setzen und den Workflow „Pages“ neu starten.
+3. Website: `REGISTRATION_OPEN` in `tools/build-website.mjs` auf `true` stellen, dann `npm run website:deploy`.
+
+### 6. Erste Schritte in der App
 1. Seite öffnen → **Neu einrichten** → Eltern-E-Mail + Passwort → Familie benennen.
 2. **Mehr → Kinderkonto anlegen** (Name, Benutzername, Passwort). Neue Familien starten ohne Prüfungstermine;
    die nächsten Schularbeiten und Tests unter **📅 Termine** eintragen.

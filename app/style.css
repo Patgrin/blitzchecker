@@ -87,6 +87,8 @@ input[type=color] { padding: .2rem; height: 46px; }
 .logo h1 { font-size: 2rem; margin: 0; color: var(--ink); }
 .tabs { display: flex; background: var(--soft2); border-radius: 14px; padding: .25rem; margin: 1rem 0 .5rem; }
 .tabs button { flex: 1; border: 0; background: transparent; padding: .6rem .3rem; border-radius: 11px; font: inherit; font-weight: 700; font-size: .85rem; color: var(--muted); cursor: pointer; }
+.tabs button.soon { opacity: .55; cursor: not-allowed; }
+.tabs button.soon small { display: block; font-weight: 600; font-size: .72rem; }
 .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
 .login form .btn { width: 100%; margin-top: .5rem; }
 
@@ -325,7 +327,7 @@ input[type=color] { padding: .2rem; height: 46px; }
 .tour-buddy .tour-badge { position: absolute; right: -6px; top: 4px; font-size: 1.6rem; }
 
 /* Anmeldeseite */
-.login-page { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+.login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); }
 .login-intro { position: relative; overflow: hidden; color: #fff; padding: calc(1.2rem + env(safe-area-inset-top, 0px)) 1.2rem 1.4rem;
   background: linear-gradient(150deg, #0a8aa6, var(--pri) 50%, var(--pri2)); border-bottom: 3px solid var(--ink); }
 .login-intro::before { content: ''; position: absolute; inset: 0; opacity: .12; pointer-events: none;
@@ -359,6 +361,7 @@ input[type=color] { padding: .2rem; height: 46px; }
 }
 .login-side .tabs button { white-space: nowrap; flex: 1 1 auto; }
 @media (max-width: 420px) { .login-side .tabs button { font-size: .78rem; padding: .6rem .35rem; } .login-side .login { padding: 1.1rem 1rem 1.2rem; } }
+@media (max-width: 350px) { .login-side .tabs button { font-size: .74rem; padding: .6rem .2rem; } .login-side .login { width: 100%; } }
 
 /* Blitzchecker Plus */
 .plus-badge { display: inline-block; font-family: var(--font-d); font-weight: 700; font-size: .7rem; letter-spacing: .03em; text-transform: uppercase;

@@ -11,6 +11,7 @@ Blitzchecker ist eine Lern- und Belohnungs-App für Familien (Deutsch). Kinder e
 - Zielgruppe: Schulkinder (Volksschule/Grundschule bis Mittel-/Oberstufe) und ihre Eltern
 - Geräte: iPhone, iPad, Android, Windows, macOS – im Browser, installierbar ohne App Store; Mitteilungen auf iOS ab 16.4 in der installierten App
 - App-Adresse: {{APP}}
+- Registrierung für neue Familien: {{REG}}
 - Preis: Gratis-Version dauerhaft kostenlos (1 Kind, 1 Elternteil, Timer, Foto-Nachweis, Punkte für Lernzeit und Noten, Shop, Lernserie, Stormi mit allen Ausrüstungen), ohne Werbung. Blitzchecker Plus: 4,99 €/Monat oder 39,99 €/Jahr inkl. USt., 14 Tage kostenlos testen, jederzeit kündbar – mehrere Kinder, zweiter Elternteil, Lernplan für Prüfungen mit Erinnerungen, Taschengeld-Auszahlung, Monatsübersicht/CSV-Export, Foto-Vergleich. Bezahlung über Paddle (Merchant of Record).
 - Punkte für Lernzeit: Standard 25 Punkte je 20 Minuten bestätigter Lernzeit; angefangene Minuten zählen weiter; Eltern können die Regel ändern (nie zum Nachteil bereits erreichter Punkte)
 - Punkte für Noten (Standard, Note 1/2/3): Schularbeit 2.000/1.000/500, Test 500/250/150, Portfolio und Referat 1.000/500/250; Noten 4 und 5 bringen keine Extra-Punkte

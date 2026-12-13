@@ -12,6 +12,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'website');
 const SRC = join(ROOT, 'src'), OUT = join(ROOT, 'dist');
 const SITE = (process.env.SITE_URL ?? 'https://blitzchecker.com').replace(/\/$/, '');
 const APP = process.env.APP_LINK ?? 'https://blitzchecker.grinity.eu/';
+// Solange false: Startknöpfe ausgegraut („Bald verfügbar“), Hinweise bei <!--SOON--> sichtbar. „App öffnen“ bleibt für bestehende Konten.
+const REGISTRATION_OPEN = false;
+const SOON = '<p class="soon-note"><strong>Neue Familien können sich bald registrieren.</strong> Schon ein Konto? <a href="{{APP}}" data-app>App öffnen</a></p>';
+const gate = (s) => REGISTRATION_OPEN ? s.replaceAll('<!--SOON-->', '') : s.replaceAll('<!--SOON-->', SOON)
+  .replace(/<a class="btn big[^"]*" href="\{\{APP\}\}" data-app>[\s\S]*?<\/a>/g, '<span class="btn big soon">Bald verfügbar</span>');
 const FOUNDER = 'Patrick Limper';
 const ORG = {
   name: 'Grinity e.U.', email: 'contact@grinity.eu', street: 'Brucknerstraße 7', zip: '4690', city: 'Schwanenstadt', country: 'AT',
@@ -35,7 +40,7 @@ for (const file of walk(SRC)) {
   const dest = join(OUT, rel);
   mkdirSync(dirname(dest), { recursive: true });
   if (['.txt', '.xml', '.css', '.js', '.json', '.webmanifest'].includes(extname(file))) {
-    const text = fill(readFileSync(file, 'utf8'));
+    const text = fill(readFileSync(file, 'utf8').replaceAll('{{REG}}', REGISTRATION_OPEN ? 'offen, kostenlos' : 'öffnet bald; bestehende Konten können sich anmelden'));
     writeFileSync(dest, text);
     hashes[rel] = createHash('sha1').update(text).digest('hex').slice(0, 8);
   } else copyFileSync(file, dest);
@@ -166,7 +171,7 @@ for (const file of walk(join(SRC, 'pages'))) {
   const path = rel === 'index.html' ? '/' : rel === '404.html' ? '/404.html' : '/' + rel.replace(/(index)?\.html$/, '').replace(/\/?$/, '/');
   let body = raw.slice(m[0].length);
   body = body.replace(/<!--FAQ(?::(\d+):(\d+))?-->/g, (_, a, b) => faqHtml(a ? meta.faq.slice(+a, +b) : meta.faq));
-  const html = fill(layout(meta, body, path));
+  const html = fill(gate(layout(meta, body, path)));
   const dest = path === '/404.html' ? join(OUT, '404.html') : join(OUT, path, 'index.html');
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, html);

@@ -11,6 +11,7 @@ export default {
   childEmailDomain: 'kinder.lernheld.invalid',
   vapidPublicKey: '${push.VAPID_PUBLIC_KEY ?? ''}',
   revenuecatKey: '${process.env.REVENUECAT_WEB_KEY ?? ''}',
+  registrationOpen: ${process.env.REGISTRATION_OPEN !== 'false'},
 };
 `);
 console.log('app/js/config.js geschrieben für', s.API_URL.replace('127.0.0.1', host));
