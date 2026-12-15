@@ -1,11 +1,20 @@
 // Kurze Bild-Anleitung beim ersten Start (Kind bzw. Eltern). Jederzeit über Konto/Mehr wieder aufrufbar.
 import { h, modal } from './ui.js';
+import { sb } from './api.js';
 import { state } from './views/common.js';
 import { buddySvg, buddyName } from './buddy.js';
 import { BRAND } from './brand.js';
 
-// bewusst ohne „lh-“-Präfix: übersteht das Abmelden (dort werden lh-*-Einträge gelöscht)
+// „Schon gezeigt“ steht am Konto (Supabase user_metadata) und gilt damit auf jedem Gerät und nach jedem Abmelden.
+// Der Vermerk auf dem Gerät spart nur die Abfrage; bewusst ohne „lh-“-Präfix: übersteht das Abmelden.
 const key = (role) => `tour-${role}-${state.me?.user_id}`;
+const metaKey = (role) => `tour_${role}_seen`;
+const seenHere = (role) => { try { return !!localStorage.getItem(key(role)); } catch { return false; } };
+const rememberHere = (role) => { try { localStorage.setItem(key(role), '1'); } catch { /* Speicher gesperrt */ } };
+async function rememberAccount(role) {
+  const { error } = await sb.auth.updateUser({ data: { [metaKey(role)]: true } });
+  if (error) console.warn('Einführung: Vermerk am Konto fehlgeschlagen', error.message);
+}
 
 // Kleine Nachbauten der echten Knöpfe, damit man sie in der App wiedererkennt.
 const mock = (cls, label) => h('span', { class: `btn ${cls} tour-mock`, 'aria-hidden': 'true' }, label);
@@ -53,7 +62,7 @@ export function startTour(role, { force = false } = {}) {
   let i = 0;
   return modal((close) => {
     const body = h('div', { class: 'tour' });
-    const done = () => { try { localStorage.setItem(key(role), '1'); } catch { /* */ } close(true); };
+    const done = () => close(true);
     const render = () => {
       const s = steps[i];
       body.replaceChildren(
@@ -75,10 +84,22 @@ export function startTour(role, { force = false } = {}) {
   });
 }
 
-/** Beim ersten Start automatisch zeigen (pro Konto und Gerät einmal). */
-export function maybeStartTour() {
-  const role = state.me?.role;
+/** Beim ersten Start automatisch zeigen – pro Konto genau einmal, egal auf welchem Gerät. */
+export async function maybeStartTour() {
+  const role = state.me?.role, user = state.me?.user_id;
   if (!role) return;
-  try { if (localStorage.getItem(key(role))) return; } catch { return; }
-  setTimeout(() => startTour(role).then(() => { try { localStorage.setItem(key(role), '1'); } catch { /* */ } }), 600);
+  try {
+    const local = (await sb.auth.getSession()).data.session?.user;
+    if (local?.user_metadata?.[metaKey(role)]) return rememberHere(role);
+    if (seenHere(role)) return await rememberAccount(role);   // auf diesem Gerät schon gesehen: am Konto nachtragen
+    // Die gespeicherte Anmeldung kann älter sein als der Vermerk eines anderen Geräts → frisch nachfragen
+    const { data, error } = await sb.auth.getUser();
+    if (error || !data.user) return;   // offline: nicht raten, beim nächsten Start erneut prüfen
+    if (data.user.user_metadata?.[metaKey(role)]) return rememberHere(role);
+    await new Promise((r) => setTimeout(r, 600));
+    if (state.me?.user_id !== user) return;
+    startTour(role);
+    rememberHere(role);   // schon beim Anzeigen, damit sie auch nach Neuladen mittendrin nicht wiederkommt
+    await rememberAccount(role);
+  } catch (e) { console.warn('Einführung', e); }
 }
