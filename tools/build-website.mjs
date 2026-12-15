@@ -171,7 +171,8 @@ for (const file of walk(join(SRC, 'pages'))) {
   const path = rel === 'index.html' ? '/' : rel === '404.html' ? '/404.html' : '/' + rel.replace(/(index)?\.html$/, '').replace(/\/?$/, '/');
   let body = raw.slice(m[0].length);
   body = body.replace(/<!--FAQ(?::(\d+):(\d+))?-->/g, (_, a, b) => faqHtml(a ? meta.faq.slice(+a, +b) : meta.faq));
-  const html = fill(gate(layout(meta, body, path)));
+  // Interne Notizen (<!-- PRÜFEN … -->) bleiben in der Quelle und kommen nicht auf die Website
+  const html = fill(gate(layout(meta, body, path))).replace(/[ \t]*<!--[\s\S]*?-->[ \t]*(?:\r?\n)?/g, '');
   const dest = path === '/404.html' ? join(OUT, '404.html') : join(OUT, path, 'index.html');
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, html);
