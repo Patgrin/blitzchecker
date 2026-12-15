@@ -71,7 +71,8 @@ Deno.serve(async (req) => {
   } else if (body.action === "sync" && bearer) {
     const { data: u, error } = await db.auth.getUser(bearer);
     if (error || !u?.user) return json(req, 401, { error: "Sitzung ungültig. Bitte neu anmelden." });
-    const { data: m } = await db.from("members").select("family_id").eq("user_id", u.user.id).maybeSingle();
+    const { data: m, error: mErr } = await db.from("members").select("family_id").eq("user_id", u.user.id).maybeSingle();
+    if (mErr) { console.error("billing members", mErr); return json(req, 500, { error: "Familie konnte nicht geladen werden." }); }
     if (!m) return json(req, 403, { error: "Kein Familienkonto." });
     families = [m.family_id];
   } else {
@@ -80,7 +81,9 @@ Deno.serve(async (req) => {
 
   const results: Record<string, unknown> = {};
   for (const fid of families) {
-    const { data: fam } = await db.from("families").select("id").eq("id", fid).maybeSingle();
+    const { data: fam, error: fErr } = await db.from("families").select("id").eq("id", fid).maybeSingle();
+    // Datenbankfehler nicht als „unbekannte Familie“ werten: mit 500 versucht RevenueCat es später erneut
+    if (fErr) { console.error("billing families", fid, fErr); return json(req, 500, { error: "Familie konnte nicht geladen werden." }); }
     if (!fam) continue; // fremde/alte IDs ignorieren (z. B. anonyme RevenueCat-IDs)
     try {
       const p = await fetchPlus(fid, rcKey);
