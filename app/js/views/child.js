@@ -1,5 +1,5 @@
 // Kinderansicht: Start/Timer, Termine, Verlauf, Leistungen, Konto.
-import { h, action, go, query, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, plain } from '../ui.js';
+import { h, action, go, query, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, plain, iconImg } from '../ui.js';
 import { call, rows, sb, serverNow, withTimeout, patience } from '../api.js';
 import { kvGet, kvSet } from '../store.js';
 import { getActive, startSession, sessionEvent, onSessionChange, flush, refreshFromServer, syncErrors, clearSyncErrors, pendingOps, dropLocal } from '../session.js';
@@ -293,7 +293,7 @@ function startArea(plan, q) {
     const ex = plan.exams.find((e) => e.id === q.get('exam'));
     open({ exam: q.get('exam') ?? '', task: q.get('task'), subject: ex?.subject_id ?? null });
   } else {
-    wrap.append(h('button', { class: 'btn start-btn', onclick: () => open() }, h('span', { class: 'play' }, '▶'), 'Starte Lernzeit'));
+    wrap.append(h('button', { class: 'btn start-btn', onclick: () => open() }, iconImg('play', 'play'), 'Starte Lernzeit'));
   }
   return wrap;
 }
@@ -409,7 +409,7 @@ export async function childSession(view, { id }) {
     h('h3', null, 'Nachweis'),
     h('p', { class: 'muted' }, 'Fotografiere deine bearbeiteten Zettel oder Ergebnisse (max. 5).'),
     proofs,
-    h('label', { class: 'check' }, noPhoto, ' Ohne Foto – bitte persönlich bestätigen ', h('small', null, '(mündlich, Lesen, Abfragen, digital)')),
+    h('label', { class: 'check' }, noPhoto, h('span', null, 'Ohne Foto – bitte persönlich bestätigen ', h('small', { class: 'muted' }, '(mündlich, Lesen, Abfragen, digital)'))),
     descField,
     field('Was hast du heute gelernt?', note),
     progress,
@@ -569,8 +569,8 @@ export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDe
           t.done_session_id ? h('small', { class: 'ok' }, ' · mit Lerneinheit erledigt') : null),
         !t.done_at && t.due_date >= today ? h('span', { class: 'row' },
           !parent && t.due_date === today ? h('a', { class: 'btn primary small', href: `#/?start=1&exam=${id}&task=${t.id}` }, 'Starten') : null,
-          h('button', { class: 'mini', onclick: () => editTask(t) }, '✏️'),
-          h('button', { class: 'mini', onclick: async () => { await call('delete_task', { p_id: t.id }).catch(showError); reload(); } }, '🗑')) : null))) : empty('Keine Aufgaben geplant.'),
+          h('button', { class: 'mini', title: 'Bearbeiten', 'aria-label': `${t.title} bearbeiten`, onclick: () => editTask(t) }, '✏️'),
+          h('button', { class: 'mini', title: 'Löschen', 'aria-label': `${t.title} löschen`, onclick: async () => { await call('delete_task', { p_id: t.id }).catch(showError); reload(); } }, '🗑')) : null))) : empty('Keine Aufgaben geplant.'),
       e.status === 'planned' && dl > 0 ? h('button', { class: 'btn ghost', onclick: () => editTask(null) }, '+ Aufgabe hinzufügen') : null),
     h('section', { class: 'card' }, h('h2', null, `Lerneinheiten (${ov.sessions.length})`),
       ov.sessions.length ? h('div', { class: 'list' }, ov.sessions.map((x) => h(parent ? 'div' : 'a', { class: 'item', href: parent ? undefined : `#/einheit/${x.id}` },

@@ -11,7 +11,7 @@ const key = (role) => `tour-${role}-${state.me?.user_id}`;
 const mock = (cls, label) => h('span', { class: `btn ${cls} tour-mock`, 'aria-hidden': 'true' }, label);
 
 const CHILD = [
-  { icon: '👋', mood: 'cheer', title: () => `Hi! Ich bin ${buddyName(state.me)}!`,
+  { mood: 'wave', title: () => `Hi! Ich bin ${buddyName(state.me)}!`,
     text: () => `Ich bin dein Lern-Buddy bei ${BRAND.app}. Fürs Lernen und für gute Noten sammelst du Punkte – die tauschst du gegen Handyzeit, Süßes und andere Belohnungen. Ich zeig dir in ein paar Schritten, wie es geht!` },
   { icon: '▶️', mood: 'happy', title: '1. Lernzeit starten',
     text: 'Tippe auf der Startseite auf den großen Knopf. Wähle dein Fach, schreib kurz dein Lernziel dazu (z. B. „Vokabeln Unit 3“) und tippe auf „Starte Lernzeit“.',
@@ -36,7 +36,7 @@ const CHILD = [
 ];
 
 const PARENT = [
-  { icon: '👋', title: 'Willkommen im Elternbereich',
+  { mood: 'wave', title: 'Willkommen im Elternbereich',
     text: 'Euer Kind erfasst Lernzeit mit Timer und Fotos und trägt Noten ein. Ihr prüft und gebt frei – erst dann werden Punkte gutgeschrieben.' },
   { icon: '✅', title: 'Prüfen',
     text: 'Unter ✅ Prüfen erscheint alles, was eingereicht wurde. Freigeben, bei Unklarheiten „Rückfrage“ stellen oder ablehnen. Die Lernzeit kann vor der Freigabe korrigiert werden (mit Begründung).' },
@@ -58,7 +58,7 @@ export function startTour(role, { force = false } = {}) {
       const s = steps[i];
       body.replaceChildren(
         h('div', { class: 'tour-dots' }, steps.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'seen' : '' }))),
-        role === 'child' ? h('div', { class: 'tour-buddy' }, buddySvg({ color: state.me?.buddy?.color, acc: state.me?.buddy?.acc, mood: s.mood ?? 'happy', size: 110 }), h('span', { class: 'tour-badge' }, s.icon))
+        role === 'child' || !s.icon ? h('div', { class: 'tour-buddy' }, buddySvg({ color: state.me?.buddy?.color, acc: state.me?.buddy?.acc, mood: s.mood ?? 'happy', size: 110 }), s.icon ? h('span', { class: 'tour-badge' }, s.icon) : null)
           : h('div', { class: 'tour-icon' }, s.icon),
         h('h3', null, typeof s.title === 'function' ? s.title() : s.title),
         h('p', null, typeof s.text === 'function' ? s.text() : s.text),

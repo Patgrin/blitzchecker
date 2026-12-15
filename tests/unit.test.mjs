@@ -138,3 +138,17 @@ test('Texte: echte Mehrzahl und Buchungstext für das Kind ohne Eurobetrag', asy
   assert.equal(childLedgerReason({ kind: 'bonus', reason: 'Für 5 € Einkauf geholfen' }), 'Für 5 € Einkauf geholfen');
   assert.equal(childLedgerReason({ kind: 'time', reason: null }), '');
 });
+
+test('Jedes Symbol aus ui.js liegt als Datei vor und ist im Service Worker eingetragen', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(`../app/${p}`, import.meta.url), 'utf8');
+  const ui = read('js/ui.js'), sw = read('sw.js');
+  const names = [...new Set([...ui.match(/const EMOJI_ICONS = \{[\s\S]*?\};/)[0].matchAll(/: '([a-z]+)'/g)].map((m) => m[1]))];
+  const webp = ui.match(/const WEBP = new Set\(\[(.*?)\]/)[1];
+  assert.ok(names.length > 40);
+  for (const n of names) {
+    const ext = webp.includes(`'${n}'`) ? 'webp' : 'svg';
+    assert.ok(existsSync(new URL(`../app/icons/ui/ico-${n}.${ext}`, import.meta.url)), `Datei fehlt: ${n}.${ext}`);
+    assert.ok(sw.split('\n').some((l) => l.includes(`'${n}'`) && l.includes(`.${ext}`)), `fehlt in sw.js: ${n}`);
+  }
+});

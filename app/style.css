@@ -109,7 +109,7 @@ input[type=color] { padding: .2rem; height: 46px; }
 
 /* Timer */
 .start-btn { width: 100%; min-height: 110px; font-family: var(--font-d); font-size: 1.7rem; font-weight: 700; color: var(--ink); border-radius: 24px; background: var(--yellow); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
-.start-btn .play { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--ink); color: var(--yellow); margin-right: .8rem; font-size: 1.4rem; }
+.start-btn .play { width: 58px; height: 58px; margin-right: .5rem; }
 .timer { text-align: center; border-top: 8px solid var(--c, var(--pri)); }
 .timer.paused { background: var(--soft2); }
 .timer-head { font-size: 1.1rem; }
@@ -281,6 +281,10 @@ input[type=color] { padding: .2rem; height: 46px; }
 .buddy.bd-happy .bd-body, .buddy.bd-think .bd-body { animation: bd-bob 3s ease-in-out infinite; }
 .buddy.bd-cheer .bd-body { animation: bd-jump .9s ease-in-out infinite; }
 .buddy.bd-proud .bd-body { animation: bd-bob 2.2s ease-in-out infinite; }
+.buddy { overflow: visible; }
+.buddy.bd-wave .bd-body { animation: bd-bob 2.2s ease-in-out infinite; }
+.buddy .bd-wave-arm { transform-origin: 92px 69px; animation: bd-wave 1.1s ease-in-out infinite; }
+@keyframes bd-wave { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 .buddy.bd-sleepy .bd-body { animation: bd-breathe 4s ease-in-out infinite; }
 .buddy .bd-eye { transform-box: fill-box; transform-origin: center; animation: bd-blink 5s infinite; }
 .buddy .bd-tail { transform-origin: 46px 99px; animation: bd-wag 2.6s ease-in-out infinite; }
@@ -323,8 +327,8 @@ input[type=color] { padding: .2rem; height: 46px; }
 .reward .bar { height: 6px; }
 .reward.cant { opacity: .85; }
 .points-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.tour-buddy { position: relative; display: inline-block; }
-.tour-buddy .tour-badge { position: absolute; right: -6px; top: 4px; font-size: 1.6rem; }
+.tour-buddy { position: relative; display: inline-block; margin-top: 12px; }
+.tour-buddy .tour-badge { position: absolute; left: calc(100% - 14px); top: 4px; line-height: 1; font-size: 1.6rem; }
 
 /* Anmeldeseite */
 .login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -439,3 +443,15 @@ body.modal-open #toasts { bottom: auto; top: calc(1rem + env(safe-area-inset-top
 .photo-admin summary { font-weight: 700; cursor: pointer; }
 .photo-group { border-top: 1px solid var(--line); padding: .7rem 0 .2rem; margin-top: .6rem; }
 .photo-del { width: 34px; height: 34px; }
+
+/* Handytest 12/2026: Safari färbt Knöpfe ohne eigene Farbe blau; Foto-Entwürfe mit vollständig lesbaren Knöpfen */
+.mini { color: var(--pri2); font-weight: 600; }
+.photos.drafts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: .7rem; }
+.photos.drafts .photo { border: 2px solid var(--line); }
+.photos.drafts .photo img:not(.ei) { height: 150px; }
+.photos.drafts .up-state { font-size: .8rem; padding: .35rem .5rem 0; }
+.photos.drafts .photo-tools { flex-direction: column; gap: .35rem; padding: .45rem; margin-top: auto; }
+.photos.drafts .photo-tools .mini { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: .9rem; white-space: nowrap; }
+.photo img.ei { width: 1.25em; height: 1.25em; cursor: inherit; display: inline-block; flex: none; }
+.photo .pdf img.ei.solo { width: 3rem; height: 3rem; }
+.tour-badge img.ei { width: 1.5em; height: 1.5em; }

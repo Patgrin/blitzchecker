@@ -1,14 +1,15 @@
 // Service Worker: App-Dateien offline verfügbar, Updates „Netzwerk zuerst“.
 // Daten (Supabase) werden nie zwischengespeichert. Laufende Lerneinheiten liegen in IndexedDB und
 // überstehen daher jedes Update. Bei Änderungen VERSION erhöhen (räumt alte Caches auf) – und APP_VERSION in js/app.js mitziehen.
-const VERSION = 'blitzchecker-1.9.17';
+const VERSION = 'blitzchecker-1.9.18';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/app.js', './js/api.js', './js/push.js', './js/plus.js', './js/tour.js', './js/buddy.js', './js/brand.js', './js/config.js', './js/store.js', './js/session.js', './js/photos.js', './js/ui.js',
   './js/lib/dates.js', './js/lib/points.js', './js/lib/timer.js', './js/lib/plan.js', './js/lib/plus-check.js',
   './js/views/common.js', './js/views/child.js', './js/views/parent.js', './js/views/proofs.js',
   './js/vendor/supabase.js',
-  './fonts/fredoka.woff2', ...['home', 'calendar', 'trophy', 'gift', 'pouch', 'stopwatch', 'flame', 'bell', 'camera', 'books', 'check', 'ledger', 'chart', 'gear', 'send', 'hourglass', 'party'].map((n) => `./icons/ui/ico-${n}.webp`), './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-maskable-512.png',
+  './fonts/fredoka.woff2', ...['home', 'calendar', 'trophy', 'gift', 'pouch', 'stopwatch', 'flame', 'bell', 'camera', 'books', 'check', 'ledger', 'chart', 'gear', 'send', 'hourglass', 'party'].map((n) => `./icons/ui/ico-${n}.webp`),
+  ...['play', 'pause', 'stop', 'picture', 'target', 'bubble', 'pencil', 'lock', 'money', 'joker', 'rocket', 'note', 'pin', 'cross', 'compass', 'speak', 'logout', 'kids', 'family', 'search', 'bolt', 'bulb', 'antenna', 'cup', 'trash', 'medal', 'scroll', 'egg', 'install', 'thumb', 'warn', 'plus', 'download', 'file', 'rotate', 'info'].map((n) => `./icons/ui/ico-${n}.svg`), './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (e) => {

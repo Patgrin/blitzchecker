@@ -25,12 +25,19 @@ export function h(tag, attrs, ...children) {
 }
 // Eigene Icons im Blitzchecker-Stil: Diese Emojis werden in Texten durch das passende Bild ersetzt
 // (am Anfang, allein oder mitten im Satz). Texte, die Emojis behalten sollen (z. B. Belohnungen), mit plain() übergeben.
-const EMOJI_ICONS = { '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera',
-  '📚': 'books', '✅': 'check', '📒': 'ledger', '📊': 'chart', '⚙': 'gear', '📤': 'send', '⏳': 'hourglass', '🎉': 'party' };
-const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICONS).join('|')})\uFE0F?`, 'gu');
+// Längere Emojis (Familie) zuerst, sonst trifft nur deren erster Teil.
+const EMOJI_ICONS = { '👨‍👩‍👧': 'family', '🏠': 'home', '📅': 'calendar', '🏆': 'trophy', '🎁': 'gift', '💰': 'pouch', '⏱': 'stopwatch', '🔥': 'flame', '🔔': 'bell', '📷': 'camera',
+  '📚': 'books', '✅': 'check', '✔': 'check', '📒': 'ledger', '📊': 'chart', '⚙': 'gear', '📤': 'send', '⏳': 'hourglass', '🎉': 'party',
+  '▶': 'play', '⏸': 'pause', '⏹': 'stop', '🖼': 'picture', '🎯': 'target', '💬': 'bubble', '✏': 'pencil', '✎': 'pencil', '🔒': 'lock', '💶': 'money', '🃏': 'joker',
+  '🚀': 'rocket', '📝': 'note', '📌': 'pin', '❌': 'cross', '🧭': 'compass', '🗣': 'speak', '⎋': 'logout', '👫': 'kids', '🔍': 'search', '⚡': 'bolt', '💡': 'bulb',
+  '📡': 'antenna', '☕': 'cup', '🗑': 'trash', '🏅': 'medal', '📜': 'scroll', '🐣': 'egg', '📲': 'install', '👍': 'thumb', '⚠': 'warn', '➕': 'plus', '⬇': 'download',
+  '📄': 'file', '⟳': 'rotate', 'ℹ': 'info' };
+// Die ersten 17 Symbole sind Bilder (WebP), alle weiteren Zeichnungen (SVG)
+const WEBP = new Set(['home', 'calendar', 'trophy', 'gift', 'pouch', 'stopwatch', 'flame', 'bell', 'camera', 'books', 'check', 'ledger', 'chart', 'gear', 'send', 'hourglass', 'party']);
+const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICONS).join('|')})\\uFE0F?`, 'gu');
 export function iconImg(name, cls = 'ei') {
   const img = document.createElement('img');
-  img.src = `icons/ui/ico-${name}.webp`; img.alt = ''; img.className = cls; img.decoding = 'async'; img.draggable = false;
+  img.src = `icons/ui/ico-${name}.${WEBP.has(name) ? 'webp' : 'svg'}`; img.alt = ''; img.className = cls; img.decoding = 'async'; img.draggable = false;
   return img;
 }
 /** Text unverändert anzeigen (Emojis bleiben Emojis) */
@@ -46,10 +53,13 @@ function appendText(el, str) {
   }
   if (last < str.length) el.append(document.createTextNode(str.slice(last)));
 }
+// Eingabefelder und Auswahllisten können keine Bilder enthalten – dort bleiben Emojis Text
+const TEXT_ONLY = new Set(['TEXTAREA', 'OPTION']);
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     if (c instanceof Node) el.append(c);
+    else if (TEXT_ONLY.has(el.tagName)) el.append(document.createTextNode(String(c)));
     else appendText(el, String(c));
   }
 }

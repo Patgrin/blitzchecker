@@ -22,6 +22,7 @@ const DEVICES = [
   { name: 'iphone-se', w: 320, h: 568, dpr: 2 }, // kleinstes noch verbreitetes Format (SE 1. Gen.)
   { name: 'iphone-se3', w: 375, h: 667, dpr: 2 },
   { name: 'iphone-15', w: 393, h: 852, dpr: 3 },
+  { name: 'iphone-17-pro', w: 402, h: 874, dpr: 3 },
   { name: 'iphone-pro-max', w: 430, h: 932, dpr: 3 },
   { name: 'android-klein', w: 360, h: 640, dpr: 2 },
   { name: 'pixel-7', w: 412, h: 915, dpr: 2.6 },

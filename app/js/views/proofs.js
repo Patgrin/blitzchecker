@@ -10,10 +10,13 @@ export function proofEditor({ targetType, targetId, serverPhotos = [], editable 
   const root = h('div', { class: 'proofs' });
   const urls = new Map();
 
+  let run = 0;
   async function render() {
+    const mine = ++run;
+    const locals = await localPhotos(targetId);
+    if (mine !== run) return;   // inzwischen läuft eine neuere Darstellung
     for (const u of urls.values()) URL.revokeObjectURL(u);
     urls.clear();
-    const locals = await localPhotos(targetId);
     const server = serverPhotos.filter((p) => !p.deleted_at);
     const count = locals.length + server.length;
     root.replaceChildren(
@@ -24,15 +27,15 @@ export function proofEditor({ targetType, targetId, serverPhotos = [], editable 
           try { await removeServerPhoto(p); p.deleted_at = new Date().toISOString(); render(); onChange?.(); } catch (e) { showError(e); }
         } : null,
       }) : null,
-      locals.length ? h('div', { class: 'photos' }, locals.map((r) => {
+      locals.length ? h('div', { class: 'photos drafts' }, locals.map((r) => {
         const isPdf = r.mime === 'application/pdf';
-        const url = URL.createObjectURL(r.blob); urls.set(r.id, url);
-        return h('div', { class: `photo local st-${r.status}` },
-          isPdf ? h('div', { class: 'pdf' }, '📄 ', r.name ?? 'PDF') : h('img', { src: url, alt: 'Vorschau' }),
-          h('span', { class: 'up-state' }, r.status === 'uploading' ? 'Lädt hoch …' : r.status === 'error' ? `Fehler: ${r.error ?? ''}` : 'Noch nicht gesendet'),
+        const url = r.blob && !isPdf ? URL.createObjectURL(r.blob) : null; if (url) urls.set(r.id, url);
+        return h('div', { class: `photo local st-${r.unreadable ? 'error' : r.status}` },
+          isPdf ? h('div', { class: 'pdf' }, '📄 ', r.name ?? 'PDF') : url ? h('img', { src: url, alt: 'Vorschau' }) : h('div', { class: 'pdf' }, '📷'),
+          h('span', { class: 'up-state' }, r.unreadable ? 'Nicht mehr lesbar – bitte neu aufnehmen' : r.status === 'uploading' ? 'Lädt hoch …' : r.status === 'error' ? `Fehler: ${r.error ?? ''}` : 'Noch nicht gesendet'),
           editable && h('div', { class: 'photo-tools' },
-            !isPdf && h('button', { class: 'mini', type: 'button', title: 'Drehen', onclick: async () => { try { await rotateLocal(r.id); render(); } catch (e) { showError(e); } } }, '⟳ Drehen'),
-            h('button', { class: 'mini', type: 'button', title: 'Entfernen', onclick: async () => { try { await removeLocal(r.id); render(); onChange?.(); } catch (e) { showError(e); } } }, '✕ Entfernen')));
+            !isPdf && !r.unreadable && h('button', { class: 'mini', type: 'button', title: 'Drehen', onclick: async () => { try { await rotateLocal(r.id); render(); } catch (e) { showError(e); } } }, '⟳ Drehen'),
+            h('button', { class: 'mini', type: 'button', title: 'Entfernen', onclick: async () => { try { await removeLocal(r.id); render(); onChange?.(); } catch (e) { showError(e); } } }, '🗑 Entfernen')));
       })) : null,
       editable && count < MAX_PHOTOS ? h('div', { class: 'row wrap' },
         picker('📷 Foto aufnehmen', true), picker(allowPdf ? '🖼️ Bild/Datei auswählen' : '🖼️ Bild auswählen', false)) : null,

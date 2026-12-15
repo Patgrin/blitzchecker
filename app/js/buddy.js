@@ -28,7 +28,7 @@ const EYES = [{ cx: 57, cy: 40, rx: 9, ry: 11 }, { cx: 80, cy: 38, rx: 11, ry: 1
 function eyes(mood) {
   return s('g', null, EYES.map(({ cx, cy, rx, ry }) => {
     const arc = (d) => s('path', { d, fill: 'none', stroke: INK, 'stroke-width': 3.5, 'stroke-linecap': 'round' });
-    if (mood === 'proud' || mood === 'cheer') return arc(`M${cx - rx + 1} ${cy + 2} q${rx - 1} -9 ${2 * rx - 2} 0`);
+    if (mood === 'proud' || mood === 'cheer' || mood === 'wave') return arc(`M${cx - rx + 1} ${cy + 2} q${rx - 1} -9 ${2 * rx - 2} 0`);
     if (mood === 'sleepy') return s('g', null,
       s('path', { d: `M${cx - rx} ${cy} a${rx} ${ry * 0.8} 0 0 0 ${2 * rx} 0 z`, fill: CREAM, stroke: INK, 'stroke-width': 2.5 }),
       s('circle', { cx: cx + 1, cy: cy + 3.5, r: 3.5, fill: INK }),
@@ -45,7 +45,7 @@ function eyes(mood) {
 
 function mouth(mood) {
   const line = (d) => s('path', { d, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' });
-  if (mood === 'cheer') return s('path', { d: 'M59 55 Q70 74 82 54 Z', fill: MOUTH, stroke: INK, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  if (mood === 'cheer' || mood === 'wave') return s('path', { d: 'M59 55 Q70 74 82 54 Z', fill: MOUTH, stroke: INK, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
   if (mood === 'sleepy') return s('ellipse', { cx: 70, cy: 58, rx: 3, ry: 2.2, fill: INK });
   if (mood === 'think') return line('M64 59 q6 -3 12 0');
   if (mood === 'sad') return line('M63 61 q7 -6 14 0');
@@ -55,6 +55,13 @@ function mouth(mood) {
 
 function arms(mood, base) {
   if (mood === 'cheer') return s('g', null, limb('M42 72 Q32 64 30 52', base), limb('M92 66 Q102 58 103 46', base));
+  // Winken mit eigener Pfote: Arm, drei Finger, Handballen und Bewegungsstriche
+  if (mood === 'wave') return s('g', null, limb('M42 74 Q34 80 33 88', base),
+    s('g', { class: 'bd-wave-arm' }, limb('M92 69 Q104 64 107 49', base),
+      limb('M103 40 L98 33 M108 38 L108 28 M113 41 L119 34', base, 5),
+      s('circle', { cx: 108, cy: 44, r: 8, fill: INK }), s('circle', { cx: 108, cy: 44, r: 5.6, fill: base }),
+      s('path', { d: 'M103 40 L98 33 M108 41 L108 28 M113 41 L119 34', fill: 'none', stroke: base, 'stroke-width': 5, 'stroke-linecap': 'round' })),
+    s('path', { d: 'M120 22 q6 5 7 12 M124 50 q0 5 -3 9', fill: 'none', stroke: YELLOW, 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
   if (mood === 'think') return s('g', null, limb('M42 76 Q34 82 33 90', base), limb('M93 70 Q86 70 80 64', base));
   if (mood === 'proud') return s('g', null, limb('M42 74 Q36 82 44 86', base), limb('M93 68 Q99 78 91 82', base));
   return s('g', { class: 'bd-arms' }, limb('M42 74 Q34 80 33 88', base), limb('M93 68 Q101 74 102 82', base));
@@ -81,7 +88,7 @@ const ACC_FRONT = {
   crown: () => s('path', { d: 'M55 20 L57 4 L64 12 L71 1 L78 12 L85 4 L87 20 Z', fill: YELLOW, stroke: INK, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }),
 };
 
-/** Buddy als SVG. mood: happy | cheer | proud | think | sleepy | sad */
+/** Buddy als SVG. mood: happy | cheer | wave | proud | think | sleepy | sad */
 export function buddySvg({ color = DEFAULT_COLOR, acc = 'none', mood = 'happy', size = 96, animate = true } = {}) {
   const base = BUDDY_COLORS[color] ?? BUDDY_COLORS[DEFAULT_COLOR];
   return s('svg', { viewBox: '0 0 120 120', width: size, height: size, class: `buddy ${animate ? `bd-${mood}` : ''}`, role: 'img', 'aria-label': 'Lern-Buddy' },

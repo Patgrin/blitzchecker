@@ -53,7 +53,11 @@ export async function renderImage(original, rotation = 0) {
   return blob;
 }
 
-export async function localPhotos(targetId) { return blobsFor(targetId); }
+// Upload-Zustand nur im Arbeitsspeicher: Während des Hochladens wird der gespeicherte Entwurf nie überschrieben.
+const uploadState = new Map();
+export async function localPhotos(targetId) {
+  return (await blobsFor(targetId)).map((r) => ({ ...r, status: 'local', error: null, ...uploadState.get(r.id) }));
+}
 
 export async function addLocal({ targetType, targetId, file, serverCount = 0, allowPdf = false }) {
   const existing = await blobsFor(targetId);
@@ -63,46 +67,51 @@ export async function addLocal({ targetType, targetId, file, serverCount = 0, al
   if (!isPdf && !IMAGE_TYPES.includes(file.type) && !file.type.startsWith('image/')) throw new Error('Dieser Dateityp wird nicht unterstützt.');
   if (file.size > 40 * 1024 * 1024) throw new Error('Die Datei ist zu groß.');
   const sha256 = await sha256Hex(file);
-  const rec = { id: crypto.randomUUID(), targetType, targetId, original: file, rotation: 0, sha256,
-    mime: isPdf ? 'application/pdf' : 'image/jpeg', status: 'local', created: Date.now(), name: file.name };
-  try { rec.blob = isPdf ? file : await renderImage(file, 0); }
+  const rec = { id: crypto.randomUUID(), targetType, targetId, rotation: 0, sha256,
+    mime: isPdf ? 'application/pdf' : 'image/jpeg', created: Date.now(), name: file.name };
+  // Grundlage fürs Drehen ist das verkleinerte Bild – das volle Kamerabild würde den Speicher am Handy unnötig füllen
+  try { rec.blob = isPdf ? file : await renderImage(file, 0); rec.original = isPdf ? null : rec.blob; }
   catch (e) { console.error(e); throw new Error('Dieses Bild konnte nicht gelesen werden. Bitte ein anderes Foto wählen.'); }
   if (rec.blob.size > MAX_UPLOAD) throw new Error('Die Datei ist zu groß (max. 6 MB).');
   await blobPut(rec);
   return rec;
 }
 
+export const UNREADABLE = 'Dieses Foto ist nicht mehr lesbar. Bitte entfernen und neu aufnehmen.';
+
 export async function rotateLocal(id) {
   const rec = await blobGet(id);
   if (!rec || rec.mime === 'application/pdf') return;
+  if (!rec.original) throw new Error(UNREADABLE);
   rec.rotation = (rec.rotation + 1) % 4;
   rec.blob = await renderImage(rec.original, rec.rotation);
-  rec.status = 'local';
   await blobPut(rec);
+  uploadState.delete(id);
 }
 
-export async function removeLocal(id) { await blobDel(id); }
+export async function removeLocal(id) { await blobDel(id); uploadState.delete(id); }
 
 /** Lädt alle noch lokalen Nachweise hoch und registriert sie. Wirft bei Fehlern; der Rest bleibt erhalten. */
 export async function uploadAll({ targetType, targetId, familyId, childId, onProgress }) {
   const recs = await blobsFor(targetId);
+  if (recs.some((r) => r.unreadable)) throw new Error(UNREADABLE);
   let failed = 0;
   for (const rec of recs) {
     const ext = rec.mime === 'application/pdf' ? 'pdf' : 'jpg';
     const path = `${familyId}/${childId}/${rec.id}.${ext}`;
     try {
-      rec.status = 'uploading'; await blobPut(rec); onProgress?.();
+      uploadState.set(rec.id, { status: 'uploading' }); onProgress?.();
       const up = await sb.storage.from('proofs').upload(path, rec.blob, { contentType: rec.mime, upsert: false, cacheControl: '3600' });
       if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error(up.error.message);
       await call('register_photo', {
         p_id: rec.id, p_session: targetType === 'session' ? targetId : null, p_achievement: targetType === 'achievement' ? targetId : null,
         p_path: path, p_sha256: rec.sha256, p_mime: rec.mime, p_size: rec.blob.size,
       });
-      await blobDel(rec.id);
+      await removeLocal(rec.id);
     } catch (e) {
       failed++;
-      rec.status = 'error'; rec.error = e.network ? 'Keine Verbindung' : e.message;
-      await blobPut(rec);
+      console.error(e);
+      uploadState.set(rec.id, { status: 'error', error: e.network || /load failed|failed to fetch|network/i.test(e.message) ? 'Keine Verbindung' : e.message });
     }
     onProgress?.();
   }
