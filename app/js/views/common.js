@@ -58,8 +58,19 @@ export function photoStrip(photos, { onDelete, compareHint = true } = {}) {
   return wrap;
 }
 
-export function lightbox(url) {
-  modal((close) => h('div', { class: 'lightbox', onclick: () => close() }, h('img', { src: url, alt: 'Nachweis groß' })), { wide: true });
+/** Großansicht im Vollbild. Schließt durch Antippen (egal wo), den Knopf, Escape und die Zurück-Geste des Handys. */
+export async function lightbox(url) {
+  if (document.querySelector('.lightbox')) return;   // Doppeltipp: nicht zweimal übereinander öffnen
+  let back = null;
+  history.pushState({ lightbox: true }, '');   // eigener Verlaufseintrag: „Zurück“ schließt nur das Bild, nicht die Seite
+  await modal((close) => {
+    back = () => { back = null; close(); };
+    window.addEventListener('popstate', back, { once: true });
+    return h('div', { class: 'lightbox', onclick: () => close() },
+      h('button', { class: 'lightbox-close', type: 'button' }, '✕ Schließen'),
+      h('img', { src: url, alt: 'Nachweis groß', draggable: 'false' }));
+  }, { cls: 'viewer' });
+  if (back) { window.removeEventListener('popstate', back); history.back(); }
 }
 
 export function sessionSummary(s) {

@@ -11,7 +11,7 @@ concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url || steps.d2.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
       - name: config.js erzeugen
@@ -31,5 +31,13 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: app }
+      # GitHub findet das eben hochgeladene Paket manchmal erst verzögert („No artifacts named github-pages“):
+      # dann eine Minute warten und ein zweites Mal versuchen. Scheitert auch das, schlägt der Lauf fehl.
       - id: d
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.d.outcome == 'failure'
+        run: sleep 60
+      - id: d2
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v4

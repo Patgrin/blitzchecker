@@ -97,7 +97,7 @@ document.addEventListener('keydown', (e) => {
   else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
 });
 
-export function modal(build, { wide = false } = {}) {
+export function modal(build, { wide = false, cls = '' } = {}) {
   return new Promise((resolve) => {
     const back = h('div', { class: 'modal-back' });
     const before = document.activeElement;
@@ -113,7 +113,7 @@ export function modal(build, { wide = false } = {}) {
       if (before?.isConnected) { try { before.focus({ preventScroll: true }); } catch { /* */ } }
       resolve(v);
     };
-    const box = h('div', { class: `modal ${wide ? 'wide' : ''}`, role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
+    const box = h('div', { class: `modal ${wide ? 'wide' : ''} ${cls}`, role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
     entry.box = box; entry.close = close;
     back.addEventListener('click', (e) => { if (e.target === back) close(undefined); });
     box.append(build(close));
