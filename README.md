@@ -65,6 +65,8 @@ Kind, gibt Hinweise und feiert Freigaben. Lernserie: Tage mit ≥ 5 min eingerei
    - **Mailvorlage „Reset Password“:** Betreff und Text auf Deutsch. Als Link entweder den Standard
      `{{ .ConfirmationURL }}` lassen oder – empfohlen, weil Mail-Scanner den Link dann nicht vorab verbrauchen –
      `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`. Die App versteht beide Formen.
+   - Fertige Vorlagen liegen in `supabase/templates/` (`passwort.html` für „Reset password“, `bestaetigung.html` für
+     „Confirm sign up“) und müssen nach Änderungen von Hand in Supabase eingefügt werden.
    - Der Link gilt so lange wie unter *Email OTP Expiration* eingestellt (Standard: 1 Stunde) und nur einmal.
      Ein abgelaufener oder schon benutzter Link führt zur Anmeldeseite mit einem Hinweis.
    - Kinderkonten haben keine E-Mail-Adresse: Ihr Passwort setzen die Eltern unter **Mehr → Kinder**. Ihr eigenes

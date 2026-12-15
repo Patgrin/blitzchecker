@@ -13,13 +13,16 @@ import { BRAND } from './brand.js';
 import { buddySvg } from './buddy.js';
 import { applyPlus, recheckExpiredPlus, plusDialog, pausedView } from './plus.js';
 
-export const APP_VERSION = '1.9.16';   // gleiche Nummer wie VERSION in sw.js
+export const APP_VERSION = '1.9.17';   // gleiche Nummer wie VERSION in sw.js
 /** Textstand der Nutzungsbedingungen, dem bei der Registrierung zugestimmt wird (= „Stand“ auf der Website). Bei inhaltlichen Änderungen anpassen. */
 export const TERMS_VERSION = '2026-12-13';
 const SITE = 'https://blitzchecker.com';
 const AUTH_KEY = 'lernheld-auth';
 const EXPIRED = 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.';
 const LINK_EXPIRED = 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte unter „Passwort vergessen?“ einen neuen anfordern.';
+// Fehler in der Adresse kommen vom Bestätigungslink der Registrierung; Mail-Scanner rufen ihn oft schon vor dem Menschen auf.
+const LINK_USED = 'Der Link ist abgelaufen oder wurde schon benutzt. Vielleicht ist deine E-Mail-Adresse bereits bestätigt: Melde dich einfach an. Klappt das nicht, hilft „Passwort vergessen?“.';
+const CONFIRMED = 'Deine E-Mail-Adresse ist bestätigt. Melde dich jetzt an und richte deine Familie ein.';
 const root = document.getElementById('app');
 let cleanup = null;
 let navToken = 0;   // zählt Navigationen: eine überholte Ansicht darf weder anzeigen noch ihr Aufräumen verlieren
@@ -27,7 +30,7 @@ let navToken = 0;   // zählt Navigationen: eine überholte Ansicht darf weder a
 // ---------------------------------------------------------------------------
 window.addEventListener('plus-needed', (e) => plusDialog(e.detail));
 
-/** Rückkehr aus einem E-Mail-Link (Passwort zurücksetzen) erkennen und die Adresse wieder aufräumen. */
+/** Rückkehr aus einem E-Mail-Link (Passwort zurücksetzen, E-Mail-Adresse bestätigen) erkennen und die Adresse wieder aufräumen. */
 function authReturn() {
   const hp = new URLSearchParams(location.hash.startsWith('#/') ? '' : location.hash.slice(1));
   const qp = new URLSearchParams(location.search);
@@ -36,6 +39,7 @@ function authReturn() {
   if (get('error') || get('error_code')) ret = { error: true };
   else if (hp.get('type') === 'recovery' && hp.get('access_token') && hp.get('refresh_token')) ret = { recovery: { access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') } };
   else if (qp.get('type') === 'recovery' && qp.get('token_hash')) ret = { recovery: { token_hash: qp.get('token_hash') } };
+  else if (hp.get('type') === 'signup' && hp.get('access_token')) ret = { confirmed: true };
   if (ret) history.replaceState(null, '', location.pathname + '#/');
   return ret;
 }
@@ -59,7 +63,7 @@ async function currentSession() {
 async function boot() {
   registerSW();
   const ret = authReturn();
-  if (ret?.error) return showLogin({ mode: 'parent', notice: LINK_EXPIRED });
+  if (ret?.error) return showLogin({ mode: 'parent', notice: LINK_USED });
   if (ret?.recovery) {
     const r = ret.recovery;
     let res;
@@ -69,6 +73,7 @@ async function boot() {
     return showNewPassword();
   }
   const { session, expired } = await currentSession();
+  if (!session && ret?.confirmed) return showLogin({ mode: 'parent', notice: CONFIRMED });
   if (!session) return showLogin(expired ? { notice: EXPIRED } : {});
   const uid = session.user.id;
   // Antwortet der Server nicht binnen 4 s (offline, schwaches Netz), startet die App mit dem gespeicherten Stand.
