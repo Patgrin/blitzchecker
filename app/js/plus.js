@@ -113,7 +113,7 @@ export async function buyPlus() {
         h('span', { class: 'plus-price' }, prod.currentPrice.formattedPrice),
         trial ? h('small', null, `${trial} kostenlos testen`) : null);
     })),
-    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Auch Rechnung und E-Mails zum Abo kommen von Paddle, auf dem Kontoauszug steht „PADDLE.NET* GRINITYE“. Jederzeit kündbar. Preise inkl. USt.'),
+    h('p', { class: 'muted small' }, 'Bezahlt wird sicher über unseren Partner Paddle (Kreditkarte, PayPal, Apple Pay, Google Pay u. a.). Auch Rechnung und E-Mails zum Abo kommen von Paddle, auf dem Kontoauszug steht „PADDLE.NET* BLITZCHECK“. Jederzeit kündbar. Preise inkl. USt.'),
     h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close(null) }, 'Abbrechen'))));
   if (!pkg) return;
   try {
