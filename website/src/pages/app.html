@@ -1,0 +1,56 @@
+<!--meta {
+  "title": "Blitzchecker öffnen & installieren – ein Link für alle Geräte",
+  "description": "Ein Link für iPhone, iPad, Android und Computer: Diese Seite erkennt dein Gerät und zeigt, wie Blitzchecker auf den Home-Bildschirm kommt. Ohne App Store.",
+  "ogTitle": "Blitzchecker – kostenlos für iPhone, Android und Computer",
+  "noindex": true
+}-->
+<!-- Einziger Link für QR-Code, Social Media und Presse (blitzchecker.com/app/). Die Adresse darf sich NIE ändern, sie ist gedruckt.
+     Gibt es später Store-Apps, hier je Gerät auf den Store verlinken – der QR-Code bleibt gleich.
+     Geräteerkennung in js/site.js, nur im Browser (kein Tracking). Ohne JavaScript bleiben alle Anleitungen sichtbar. -->
+<section class="page-head">
+  <div class="wrap">
+    <div>
+      <h1>Hol dir Blitzchecker</h1>
+      <p id="geraet-text">Kostenlos für iPhone, iPad, Android und Computer. Ohne App Store.</p>
+    </div>
+    <img src="/img/stormi/stormi-cheer.svg" alt="Stormi jubelt" width="150" height="150">
+  </div>
+</section>
+
+<section class="sec tight" id="app-start">
+  <div class="wrap narrow">
+    <div class="note" id="inapp" hidden>
+      <p><strong>Bitte zuerst im richtigen Browser öffnen.</strong> Du bist gerade im Browser einer anderen App, dort lässt sich Blitzchecker nicht installieren. Tippe auf das Menü (⋯ oder ⋮) und wähle „Im Browser öffnen“. Oder kopiere den Link und füge ihn in <span id="inapp-browser">Safari oder Chrome</span> ein.</p>
+      <button class="btn white" type="button" id="link-kopieren">Link kopieren</button>
+    </div>
+    <div class="os-list">
+      <div class="card" data-os="ios">
+        <h2>iPhone &amp; iPad</h2>
+        <ol>
+          <li><a class="btn" href="{{APP}}?install=1" data-app>Blitzchecker öffnen</a></li>
+          <li>In Safari auf <strong>Teilen</strong> tippen (Quadrat mit Pfeil nach oben)</li>
+          <li><strong>„Zum Home-Bildschirm“</strong> wählen und bestätigen</li>
+          <li>Blitzchecker ab jetzt über das neue Symbol starten</li>
+        </ol>
+        <p class="small">Mitteilungen gibt es ab iOS 16.4, wenn Blitzchecker auf dem Home-Bildschirm liegt.</p>
+      </div>
+      <div class="card" data-os="android">
+        <h2>Android</h2>
+        <ol>
+          <li><a class="btn" href="{{APP}}?install=1" data-app>Blitzchecker öffnen</a></li>
+          <li>In Chrome das Menü <strong>⋮</strong> antippen</li>
+          <li><strong>„App installieren“</strong> bzw. „Zum Startbildschirm hinzufügen“ wählen</li>
+          <li>Blitzchecker ab jetzt über das neue Symbol starten</li>
+        </ol>
+      </div>
+      <div class="card" data-os="pc">
+        <h2>Computer</h2>
+        <p>Blitzchecker läuft direkt im Browser. Am meisten Spaß macht es am Handy: einfach den Code mit der Kamera scannen.</p>
+        <p><img src="/img/qr-app.svg" alt="QR-Code zu blitzchecker.com/app" width="220" height="220"></p>
+        <p><a class="btn" href="{{APP}}" data-app>Im Browser öffnen</a></p>
+      </div>
+    </div>
+    <p class="center"><button class="btn white" type="button" id="alle-geraete" hidden>Anderes Gerät?</button></p>
+    <p class="center small"><a href="/">Was ist Blitzchecker?</a> · <a href="/faq/">Häufige Fragen</a></p>
+  </div>
+</section>

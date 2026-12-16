@@ -326,3 +326,16 @@ ol.steps { list-style: none; padding: 0; margin: 2.5rem 0 0; }
   .cmp td::before { content: attr(data-label); display: block; font: 650 .78rem/1.2 var(--font-d); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .2rem; color: var(--muted); }
   .cmp td.me::before { color: var(--petrol); }
 }
+
+/* Seite /app/ und Pressekit */
+[hidden] { display: none !important; }
+.os-list { display: grid; gap: 1.6rem; margin: 1.6rem 0; }
+.os-list ol { padding-left: 1.4rem; margin: 0; font-size: 1.1rem; }
+.os-list li { margin: 1rem 0; }
+.os-list li::marker { font-family: var(--font-d); font-weight: 700; color: var(--petrol); }
+.press-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 1.6rem; margin: 1.4rem 0; }
+.press-grid .card { display: flex; flex-direction: column; gap: .9rem; text-decoration: none; color: var(--ink); font: 600 1rem/1.3 var(--font-d); }
+.press-grid .card img { width: 100%; height: 190px; object-fit: contain; }
+.press-grid.shots .card img { height: 420px; }
+.press-grid .card span { margin-top: auto; }
+@media (max-width: 380px) { .prose th, .prose td { overflow-wrap: anywhere; } }

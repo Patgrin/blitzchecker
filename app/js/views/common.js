@@ -116,7 +116,7 @@ export function installHelp() {
   if (isStandalone()) return null;
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const box = h('details', { class: 'card install' }, h('summary', null, '📲 App auf dem Home-Bildschirm installieren'));
+  const box = h('details', { class: 'card install', open: new URLSearchParams(location.search).has('install') }, h('summary', null, '📲 App auf dem Home-Bildschirm installieren'));
   if (ios) {
     box.append(h('ol', null,
       h('li', null, 'Diese Seite in ', h('b', null, 'Safari'), ' öffnen.'),

@@ -5,4 +5,6 @@ supabase/.temp/
 supabase/.branches/
 app/.demo-login.js
 website/dist/
+social/build/
+social/musik/
 shots_responsive/

@@ -39,7 +39,7 @@ for (const file of walk(SRC)) {
   if (rel.startsWith('pages/')) continue;
   const dest = join(OUT, rel);
   mkdirSync(dirname(dest), { recursive: true });
-  if (['.txt', '.xml', '.css', '.js', '.json', '.webmanifest'].includes(extname(file))) {
+  if (!rel.startsWith('presse/') && ['.txt', '.xml', '.css', '.js', '.json', '.webmanifest'].includes(extname(file))) {
     const text = fill(readFileSync(file, 'utf8').replaceAll('{{REG}}', REGISTRATION_OPEN ? 'offen, kostenlos' : 'öffnet bald; bestehende Konten können sich anmelden'));
     writeFileSync(dest, text);
     hashes[rel] = createHash('sha1').update(text).digest('hex').slice(0, 8);
@@ -74,7 +74,7 @@ const footer = () => `
       <li><a href="/ratgeber/">Ratgeber</a></li><li><a href="/ratgeber/belohnungssystem-lernen/">Belohnungssystem fürs Lernen</a></li>
       <li><a href="/ratgeber/handyzeit-als-belohnung/">Handyzeit als Belohnung</a></li><li><a href="/faq/">Häufige Fragen</a></li></ul></div>
     <div><h2>Über uns</h2><ul>
-      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li><li><a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></li><li><a href="/erstattung/">Erstattung &amp; Widerruf</a></li></ul></div>
+      <li><a href="/ueber-uns/">Unsere Geschichte</a></li><li><a href="/kontakt/">Kontakt</a></li><li><a href="/presse/">Presse</a></li><li><a href="/impressum/">Impressum</a></li><li><a href="/datenschutz/">Datenschutz</a></li><li><a href="/nutzungsbedingungen/">Nutzungsbedingungen</a></li><li><a href="/erstattung/">Erstattung &amp; Widerruf</a></li></ul></div>
   </div>
   <div class="foot-bottom"><span>© {{YEAR}} Grinity e.U. · Schwanenstadt, Österreich</span><span>Ohne Werbung · Ohne Tracking · Server in der EU</span></div>
 </div></footer>`;
@@ -191,7 +191,7 @@ console.log(`Website gebaut: ${pages.length} Seiten → ${OUT} (SITE=${SITE})`);
 if (process.argv.includes('--serve')) {
   const { createServer } = await import('node:http');
   const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png',
-    '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
+    '.webp': 'image/webp', '.zip': 'application/zip', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
   createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.includes('..')) return res.writeHead(400).end();

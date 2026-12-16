@@ -35,6 +35,8 @@ Blitzchecker ist eine Lern- und Belohnungs-App für Familien (Deutsch). Kinder e
 - [Ratgeber: Belohnungssystem fürs Lernen]({{SITE}}/ratgeber/belohnungssystem-lernen/): 7 Regeln und Beispiel-Punkteplan
 - [Ratgeber: Handyzeit als Belohnung]({{SITE}}/ratgeber/handyzeit-als-belohnung/): Regeln, faire Umrechnung, Beispiel
 - [Über uns]({{SITE}}/ueber-uns/): Gründergeschichte und Grundsätze
+- [App öffnen und installieren]({{SITE}}/app/): ein Link für alle Geräte, erkennt iPhone/iPad, Android und Computer
+- [Pressekit]({{SITE}}/presse/): Factsheet, Texte, Logos, Screenshots
 - [Kontakt & Support]({{SITE}}/kontakt/)
 - [Datenschutzerklärung]({{SITE}}/datenschutz/)
 - [Nutzungsbedingungen]({{SITE}}/nutzungsbedingungen/): Gratis/Plus, Abo, Kündigung
