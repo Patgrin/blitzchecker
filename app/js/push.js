@@ -106,7 +106,7 @@ export function pushCard() {
     const hour = select(Array.from({ length: 16 }, (_, i) => [String(i + 6), `${i + 6}:00 Uhr`]), String(me.remind_hour ?? 16));
     const savePrefs = async () => {
       try {
-        const r = await call('set_notify_prefs', { p_events: events.checked, p_reminders: isChild ? rem.checked : null, p_hour: isChild ? +hour.value : null });
+        const r = await call('set_notify_prefs', { p_events: events.checked, p_reminders: rem.checked, p_hour: +hour.value });
         Object.assign(state.me, r); toast('Gespeichert', 'ok');
       } catch (e) { showError(e); }
     };
@@ -122,8 +122,8 @@ export function pushCard() {
           : action('🔔 Einschalten', async () => { await enablePush(); toast('Mitteilungen eingeschaltet', 'ok'); render(); }, 'btn primary'),
         on ? action('Test senden', async () => { await call('push_test'); toast('Testnachricht ist unterwegs …'); }, 'btn secondary') : null) : null,
       h('label', { class: 'check' }, events, isChild ? ' Freigaben, Rückfragen, Bonus und Auszahlungen' : ' Neue Lerneinheiten, Leistungen und Auszahlungswünsche'),
-      isChild ? h('label', { class: 'check' }, rem, ' Lern-Erinnerungen (Aufgaben des Tages, Prüfung morgen)') : null,
-      isChild ? field('Erinnern um', hour, 'Nur an Tagen, an denen etwas ansteht.') : null,
+      h('label', { class: 'check' }, rem, isChild ? ' Erinnerungen (Aufgaben des Tages, Prüfung morgen, fehlende Note)' : ' Erinnerung, wenn nach einer Prüfung die Note fehlt'),
+      field('Erinnern um', hour, 'Nur an Tagen, an denen etwas ansteht.'),
     );
   };
   render();

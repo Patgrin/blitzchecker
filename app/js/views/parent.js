@@ -1,9 +1,9 @@
 // Elternansicht: Prüfliste, Auszahlungen, Buchungen, Termine, Übersicht, Verwaltung.
 import { h, action, go, toast, showError, confirmDialog, modal, field, select, empty, badge, promptDialog, query, plain } from '../ui.js';
 import { call, rows, sb, adminAction, serverNow, authMessage, passwordProblem } from '../api.js';
-import { todayISO, fmtDate, fmtDateTime, addDays, monthName, prepStart } from '../lib/dates.js';
-import { duration, euro, fmtPoints, plural, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, timePoints, FLAG_LABEL } from '../lib/points.js';
-import { examLabel, leadOf } from '../lib/plan.js';
+import { todayISO, fmtDate, fmtDateTime, addDays, monthName, prepStart, relDays } from '../lib/dates.js';
+import { duration, euro, fmtPoints, plural, KIND_LABEL, LEDGER_LABEL, STATUS_LABEL, timePoints, gradePoints, FLAG_LABEL } from '../lib/points.js';
+import { examLabel, examPhrase, leadOf } from '../lib/plan.js';
 import { state, subjectById, subjectChip, statusBadge, flagBadges, pointsLine, photoStrip, sessionSummary, achievementTitle, memberName, children, loadBase, ruleExplanation, installHelp, downloadCsv } from './common.js';
 import { calendarView, examPage } from './child.js';
 import { pushCard } from '../push.js';
@@ -44,11 +44,12 @@ function needChild(view) {
 // ---------------------------------------------------------------------------
 export async function parentReview(view) {
   if (needChild(view)) return;
-  const [sessions, achs, payouts, wishes] = await Promise.all([
+  const [sessions, achs, payouts, wishes, missing] = await Promise.all([
     rows(sb.from('sessions').select('*').eq('status', 'submitted').order('submitted_at')),
     rows(sb.from('achievements').select('*').eq('status', 'submitted').order('submitted_at')),
     rows(sb.from('payout_requests').select('*').eq('status', 'requested')),
     rows(sb.from('reward_redemptions').select('id').eq('status', 'requested')),
+    call('missing_grades').catch(() => []),   // nur ein Hinweis: darf die Prüfliste nie verhindern
   ]);
   const ids = sessions.map((s) => s.id), aids = achs.map((a) => a.id);
   const photos = ids.length || aids.length ? await rows(sb.from('photos').select('*').is('deleted_at', null)
@@ -60,7 +61,83 @@ export async function parentReview(view) {
     !sessions.length && !achs.length ? empty('Alles erledigt – nichts zu prüfen. 👍') : null,
     ...sessions.map((s) => sessionReviewCard(s, photos.filter((p) => p.session_id === s.id), reload)),
     ...achs.map((a) => achievementReviewCard(a, photos.filter((p) => p.achievement_id === a.id), reload)),
+    missingGradesCard(missing, reload),
   );
+}
+
+/** Prüfungen, die mindestens 2 Tage vorbei sind und noch keine eingereichte Note haben */
+function missingGradesCard(list, reload) {
+  if (!list.length) return null;
+  return h('section', { class: 'card' }, h('h2', null, '🏆 Noten noch nicht eingetragen'),
+    h('p', { class: 'muted small' }, 'Fragt kurz nach, ob die Arbeit schon zurück ist – oder tragt die Note selbst nach.'),
+    list.map((m) => h('div', { class: 'reminder' },
+      h('div', null, h('b', null, `${memberName(m.child_id)}: ${examPhrase(m, subjectById(m.subject_id))}`), ` war ${relDays(-m.days_ago)}.`),
+      h('div', { class: 'row wrap' },
+        action('Note nachtragen', async () => { if (await addGradeDialog(m.child_id, { ...m, id: m.exam_id })) reload(); }, 'btn primary small'),
+        action('Noch nicht zurück', async () => {
+          await call('snooze_grade_reminder', { p_exam: m.exam_id });
+          toast('Nächste Erinnerung in 3 Tagen.'); reload();
+        }, 'btn ghost small'),
+        action('Keine Note', async () => {
+          if (!(await confirmDialog('Für diesen Termin kommt keine Note? Dann erinnern wir euch und euer Kind nicht mehr daran.', { ok: 'Nicht mehr erinnern' }))) return;
+          await call('snooze_grade_reminder', { p_exam: m.exam_id, p_never: true }); reload();
+        }, 'btn ghost small')))));
+}
+
+/** Eltern tragen eine Note nach: sofort freigegeben. exam = verknüpfter Prüfungstermin (optional). Liefert true, wenn gespeichert. */
+async function addGradeDialog(child, exam = null) {
+  const id = crypto.randomUUID();   // eine Kennung je Dialog: ein zweiter Versuch bucht nicht doppelt
+  const exams = exam ? [] : await rows(sb.from('exams').select('*').eq('child_id', child).eq('status', 'planned').lte('exam_date', todayISO()).order('exam_date', { ascending: false }).limit(30));
+  const res = await modal((close) => {
+    let kind = exam?.kind ?? 'schularbeit', grade = null, ungraded = false;
+    const subj = select(state.subjects.map((s) => [s.id, s.name]), exam?.subject_id ?? state.subjects[0]?.id);
+    const title = h('input', { value: exam?.title ?? '', maxlength: 80, placeholder: 'z. B. 2. Schularbeit' });
+    const date = h('input', { type: 'date', value: exam?.exam_date ?? todayISO(), max: todayISO() });
+    const examSel = select([['', '– kein Termin –'], ...exams.map((e) => [e.id, `${examLabel(e, subjectById(e.subject_id))} ${fmtDate(e.exam_date, { year: false })}`])], '');
+    const pts = h('input', { type: 'number', min: 0, step: 50, value: 0 });
+    const reason = h('textarea', { rows: 2, placeholder: 'z. B. Sehr gut vorbereitet' });
+    const own = h('div', null, field('Punkte', pts, 'Unbenotet: Ihr legt die Belohnung fest (0 ist möglich).'), field('Begründung (Pflicht)', reason));
+    const ack = h('input', { type: 'checkbox' });
+    const ackRow = h('label', { class: 'check warn hidden' }, ack, ' Eine ähnliche Leistung ist schon eingetragen oder wartet auf Freigabe. Ich habe geprüft, dass es eine andere ist.');
+    const kindBox = h('div', { class: 'chips' }), gradeBox = h('div', { class: 'grades' }), preview = h('div', { class: 'preview' });
+    const render = () => {
+      const free = ['portfolio', 'referat'].includes(kind);
+      if (!free) ungraded = false;
+      kindBox.replaceChildren(...Object.entries(KIND_LABEL).map(([k, l]) => h('button', { type: 'button', class: `chip-btn ${kind === k ? 'on' : ''}`, onclick: () => { kind = k; render(); } }, l)));
+      gradeBox.replaceChildren(...[1, 2, 3, 4, 5, 6].map((g) => h('button', { type: 'button', class: `grade g${g} ${grade === g ? 'on' : ''}`, 'aria-label': `Note ${g}`, onclick: () => { grade = g; ungraded = false; render(); } }, g)),
+        ...(free ? [h('button', { type: 'button', class: `chip-btn ${ungraded ? 'on' : ''}`, onclick: () => { ungraded = true; grade = null; render(); } }, 'unbenotet')] : []));
+      own.classList.toggle('hidden', !ungraded);
+      preview.classList.toggle('hidden', ungraded);
+      preview.replaceChildren(grade ? h('span', null, 'Wird gutgeschrieben: ', pointsLine(gradePoints(state.rule, kind, grade))) : h('span', { class: 'muted' }, 'Note wählen'));
+    };
+    examSel.addEventListener('change', () => {
+      const e = exams.find((x) => x.id === examSel.value);
+      if (!e) return;
+      kind = e.kind; subj.value = e.subject_id; title.value = e.title; date.value = e.exam_date; render();
+    });
+    render();
+    return h('div', null, h('h3', null, '🏆 Note nachtragen'),
+      h('p', { class: 'muted small' }, `Für ${memberName(child)}. Die Note ist sofort freigegeben, ein Foto ist nicht nötig.`),
+      exam ? h('p', { class: 'info' }, `Termin: ${examPhrase(exam, subjectById(exam.subject_id))} am ${fmtDate(exam.exam_date)}`)
+        : h('div', null, exams.length ? field('Termin', examSel) : null, h('div', { class: 'lbl' }, 'Art'), kindBox, field('Fach', subj), field('Titel', title), field('Datum', date)),
+      h('div', { class: 'lbl' }, 'Note'), gradeBox, preview, own, ackRow,
+      h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Abbrechen'),
+        action('Nachtragen', async () => {
+          if (!title.value.trim()) { title.focus(); throw new Error('Bitte einen Titel eingeben.'); }
+          if (!date.value) { date.focus(); throw new Error('Bitte ein Datum wählen.'); }
+          if (!ungraded && !grade) throw new Error('Bitte eine Note wählen.');
+          if (ungraded && !(Number.isInteger(+pts.value) && +pts.value >= 0)) { pts.focus(); throw new Error('Bitte ganze Punkte eingeben (0 oder mehr).'); }
+          if (ungraded && reasonMissing(reason)) return;
+          try {
+            close(await call('parent_add_achievement', { p_id: id, p_child: child, p_kind: kind, p_subject: subj.value, p_title: title.value.trim(), p_date: date.value,
+              p_grade: ungraded ? null : grade, p_ungraded: ungraded, p_exam: exam?.id ?? (examSel.value || null),
+              p_points: ungraded ? +pts.value : null, p_reason: ungraded ? reason.value.trim() : null, p_ack_duplicate: ack.checked }));
+          } catch (e) { if (e.hint === 'DUPLICATE') ackRow.classList.remove('hidden'); throw e; }
+        }, 'btn primary')));
+  });
+  if (!res) return false;
+  toast(res.points_awarded ? `Note nachgetragen – ${fmtPoints(res.points_awarded)} Punkte gutgeschrieben` : 'Note nachgetragen', 'ok');
+  return true;
 }
 
 function sessionReviewCard(s, photos, reload) {
@@ -433,6 +510,7 @@ export async function parentLedger(view) {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn primary', onclick: bonus }, '🎁 Bonus'),
       h('button', { class: 'btn secondary', onclick: manual }, '➕ Lernzeit nachtragen'),
+      action('🏆 Note nachtragen', async () => { if (await addGradeDialog(child)) reload(); }, 'btn secondary'),
       h('button', { class: 'btn ghost', onclick: () => requirePlus('Der CSV-Export gehört zu Plus.') && exportLedger() }, '⬇ Buchungsjournal (CSV)', isPlus() ? null : plusBadge()),
       h('button', { class: 'btn ghost', onclick: () => requirePlus('Der CSV-Export gehört zu Plus.') && exportSessions().catch(showError) }, '⬇ Lernverlauf (CSV)', isPlus() ? null : plusBadge())),
     h('div', { class: 'list' }, ledger.map((l) => h('div', { class: 'item' },
@@ -534,6 +612,7 @@ export async function parentCalendar(view) {
 
 export async function parentExam(view, params) {
   await examPage(view, params, { parent: true, onPhotoDelete: deletePhoto(() => parentExam(view, params).catch(showError)),
+    onGrade: async (e) => { if (await addGradeDialog(e.child_id, e)) parentExam(view, params); },
     onEdit: async (e) => {
       if (!requirePlus('Den Lernplan mit Prüfungsterminen gibt es mit Plus.')) return;
       try { if (await editExamDialog(e)) parentExam(view, params); } catch (err) { showError(err); }

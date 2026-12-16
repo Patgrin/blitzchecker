@@ -52,10 +52,11 @@ async function loadPlanning() {
 export async function childHome(view) {
   const q = query();
   const today = todayISO(serverNow());
-  const [ov, plan, open] = await Promise.all([
+  const [ov, plan, open, missing] = await Promise.all([
     cached('overview', () => call('child_overview', { p_child: me() })),
     loadPlanning(),
     cached('open', () => rows(sb.from('sessions').select('id,status,goal,subject_id,learn_date,review_note').in('status', ['draft', 'query']).order('created_at', { ascending: false }))),
+    cached('missing_grades', () => call('missing_grades')).catch(() => []),   // nur ein Hinweis: darf die Startseite nie verhindern
   ]);
   const dismissed = (await kvGet(`dismissed:${me()}`)) ?? {};
   const lv = levelOf(ov.lifetime_points, ov.level_points);
@@ -97,6 +98,7 @@ export async function childHome(view) {
         h('div', { class: 'row' },
           h('a', { class: 'btn primary small', href: `#/?start=1&exam=${r.exam.id}${r.task ? `&task=${r.task.id}` : ''}` }, 'Jetzt lernen'),
           h('button', { class: 'btn ghost small', onclick: async () => { dismissed[r.key] = Date.now(); await kvSet(`dismissed:${me()}`, dismissed); go('#/'); } }, 'Ausblenden'))))) : null,
+    missingGradesCard(missing),
     h('section', { class: 'card' }, h('h2', null, '📅 Was steht an?'),
       preps.length ? preps.map((p) => prepCard(p, plan, today)) : h('p', { class: 'muted' }, 'Gerade läuft keine Prüfungsvorbereitung. Freies Lernen geht natürlich immer!'),
       h('a', { class: 'link', href: '#/termine' }, 'Alle Termine ansehen →')),
@@ -104,6 +106,21 @@ export async function childHome(view) {
   );
   celebrateNews(ov);
   return cleanupTimer;
+}
+
+/** Prüfungen, die mindestens 2 Tage vorbei sind und noch keine eingereichte Note haben */
+function missingGradesCard(list) {
+  if (!list.length) return null;
+  return h('section', { class: 'card' }, h('h2', null, '🏆 Schon eine Note bekommen?'),
+    list.map((m) => h('div', { class: 'reminder' },
+      h('div', null, h('b', null, examPhrase(m, subjectById(m.subject_id))), ` war ${relDays(-m.days_ago)}. `,
+        m.draft_id ? 'Deine Note ist gespeichert, aber noch nicht abgeschickt.' : 'Trag deine Note ein, sobald du sie hast.'),
+      h('div', { class: 'row wrap' },
+        h('a', { class: 'btn primary small', href: m.draft_id ? `#/leistung/${m.draft_id}` : `#/leistung/neu?exam=${m.exam_id}` }, m.draft_id ? 'Fertig machen' : 'Note eintragen'),
+        action('Noch nicht zurück', async () => {
+          await call('snooze_grade_reminder', { p_exam: m.exam_id });
+          toast('Alles klar – ich frage in 3 Tagen wieder.'); go('#/');
+        }, 'btn ghost small')))));
 }
 
 // ---------------------------------------------------------------------------
@@ -516,7 +533,7 @@ export async function calendarView(view, { parent = false, childId = null } = {}
 }
 
 /** Termin-Übersicht (Kind und Eltern): Aufgaben, Vorbereitungszeit, Fotos, Ergebnis */
-export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDelete } = {}) {
+export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDelete, onGrade } = {}) {
   if (!UUID_RE.test(id)) { view.replaceChildren(empty('Termin nicht gefunden.')); return; }
   const ov = await call('exam_overview', { p_exam: id });
   const e = ov.exam;
@@ -525,7 +542,7 @@ export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDe
   const dl = diffDays(e.exam_date, today);
   const lead = leadOf(e, fam().default_lead_days);
   const tasks = ov.tasks.filter((t) => !t.hidden);
-  const reload = () => examPage(view, { id }, { parent, onEdit, onPhotoDelete });
+  const reload = () => examPage(view, { id }, { parent, onEdit, onPhotoDelete, onGrade });
 
   const editTask = async (t) => {
     const r = await modal((close) => {
@@ -560,6 +577,7 @@ export async function examPage(view, { id }, { parent = false, onEdit, onPhotoDe
       h('div', { class: 'row wrap' },
         !parent && e.status === 'planned' && dl >= 0 ? h('a', { class: 'btn primary', href: `#/?start=1&exam=${id}` }, '▶ Jetzt dafür lernen') : null,
         !parent && !ov.achievement && dl <= 0 ? h('a', { class: 'btn secondary', href: `#/leistung/neu?exam=${id}` }, '📝 Ergebnis eintragen') : null,
+        parent && onGrade && dl <= 0 && e.status === 'planned' && (!ov.achievement || ['draft', 'query', 'rejected'].includes(ov.achievement.status)) ? action('🏆 Note nachtragen', () => onGrade(e), 'btn primary') : null,
         parent && onEdit ? h('button', { class: 'btn secondary', onclick: () => onEdit(e) }, '✏️ Termin bearbeiten') : null)),
     h('section', { class: 'card' }, h('h2', null, 'Lernaufgaben'),
       h('p', { class: 'muted small' }, 'Vorschläge – Themen, Dauer und Tage dürfen angepasst werden. Abhaken allein bringt keine Punkte; Punkte gibt es für bestätigte Lernzeit.'),
@@ -656,6 +674,7 @@ export async function achievementForm(view, { id }) {
     h('div', { class: 'lbl' }, 'Art'), kindBox,
     field('Fach', subjSel), field('Titel', title), field('Datum', date),
     h('div', { class: 'lbl' }, 'Note'), gradeBox, preview,
+    maxGrade < 6 ? h('p', { class: 'muted small' }, 'Deine Note ist nicht dabei? Sag sie deinen Eltern – sie können sie nachtragen.') : null,
     h('h3', null, 'Nachweis'), proofs,
     h('label', { class: 'check' }, inPerson, ' Den Nachweis zeige ich meinen Eltern persönlich'),
     h('div', { class: 'row end wrap' },

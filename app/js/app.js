@@ -13,7 +13,7 @@ import { BRAND } from './brand.js';
 import { buddySvg } from './buddy.js';
 import { applyPlus, recheckExpiredPlus, plusDialog, pausedView } from './plus.js';
 
-export const APP_VERSION = '1.9.20';   // gleiche Nummer wie VERSION in sw.js
+export const APP_VERSION = '1.9.21';   // gleiche Nummer wie VERSION in sw.js
 /** Textstand der Nutzungsbedingungen, dem bei der Registrierung zugestimmt wird (= „Stand“ auf der Website). Bei inhaltlichen Änderungen anpassen. */
 export const TERMS_VERSION = '2026-12-13';
 const SITE = 'https://blitzchecker.com';

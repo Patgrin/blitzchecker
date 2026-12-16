@@ -60,6 +60,8 @@ ok(await cc.auth.signInWithPassword({ email: `${username}@kinder.lernheld.invali
 const examId = (await db.query('select id from exams where child_id = $1 order by exam_date limit 1', [created.user_id])).rows[0]?.id;
 // eine Prüfung morgen, damit der Lernplan (nächste 14 Tage) Aufgaben mit „Starten“/„Bearbeiten“ zeigt
 if (examId) { await db.query('update exams set exam_date = current_date + 1 where id = $1', [examId]); await db.query('select lh_private.regenerate_tasks($1)', [examId]); }
+// eine vergangene Prüfung ohne Note, damit die Erinnerung bei Kind und Eltern erscheint
+await db.query('update exams set exam_date = current_date - 3 where id = (select id from exams where child_id = $1 and id <> $2 order by exam_date limit 1)', [created.user_id, examId]);
 await db.end();
 
 const sessionOf = async (c) => JSON.stringify((await c.auth.getSession()).data.session);
@@ -71,7 +73,7 @@ const SCREENS = {
   ],
   parent: [
     ['pruefen', '#/'], ['wuensche', '#/auszahlungen'], ['termine', '#/termine'], ['termin-neu', '#/termine', clickText(/Neuer Termin/)],
-    ['buchungen', '#/buchungen'], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'], ['noten-hinweis', '#/verwaltung', clickText(/Hinweis zu Punkten für Noten/)], ['noten-plus', '#/verwaltung', async (p) => { for (const n of [4, 5, 6]) await clickText(new RegExp('\\+ Note ' + n))(p); }],
+    ['buchungen', '#/buchungen'], ['note-nachtragen', '#/buchungen', clickText(/Note nachtragen/)], ['note-termin', '#/', clickText(/Note nachtragen/)], ['uebersicht', '#/uebersicht'], ['mehr', '#/verwaltung'], ['noten-hinweis', '#/verwaltung', clickText(/Hinweis zu Punkten für Noten/)], ['noten-plus', '#/verwaltung', async (p) => { for (const n of [4, 5, 6]) await clickText(new RegExp('\\+ Note ' + n))(p); }],
     ['kind-anlegen', '#/verwaltung', clickText(/Kinderkonto anlegen/)],
   ],
 };

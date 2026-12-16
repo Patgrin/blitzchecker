@@ -169,6 +169,8 @@ Neue Migrationen müssen deshalb mit der bisherigen App funktionieren, und die A
 ## Grenzen dieser Version (bewusst)
 - **Erinnerungen** erscheinen beim Öffnen der App und – wenn eingeschaltet – als Push-Nachricht. Die
   Benachrichtigungsberechtigung wird erst beim Tippen auf „Einschalten“ angefragt.
+- **Fehlende Noten:** Hinweis in der App bei Kind und Eltern ab 2 Tagen nach dem Termin (bis Tag 30), Push an Tag 2 und
+  dann alle 3 Tage (bis Tag 21, nur Plus). Eltern können Noten ohne Foto nachtragen; sie sind sofort freigegeben.
 - **Pausenvorschlag** nach 20 min nur bei geöffneter App; der Timer selbst läuft auch bei gesperrtem Display
   korrekt weiter, weil er aus Zeitpunkten rechnet.
 - **Offline:** laufende Einheit, Start/Pause/Stopp und Foto-Entwürfe bleiben auf dem Gerät und werden beim
