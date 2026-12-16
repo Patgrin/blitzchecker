@@ -13,7 +13,7 @@ const SRC = join(ROOT, 'src'), OUT = join(ROOT, 'dist');
 const SITE = (process.env.SITE_URL ?? 'https://blitzchecker.com').replace(/\/$/, '');
 const APP = process.env.APP_LINK ?? 'https://blitzchecker.grinity.eu/';
 // Solange false: Startknöpfe ausgegraut („Bald verfügbar“), Hinweise bei <!--SOON--> sichtbar. „App öffnen“ bleibt für bestehende Konten.
-const REGISTRATION_OPEN = false;
+const REGISTRATION_OPEN = true;
 const SOON = '<p class="soon-note"><strong>Neue Familien können sich bald registrieren.</strong> Schon ein Konto? <a href="{{APP}}" data-app>App öffnen</a></p>';
 const gate = (s) => REGISTRATION_OPEN ? s.replaceAll('<!--SOON-->', '') : s.replaceAll('<!--SOON-->', SOON)
   .replace(/<a class="btn big[^"]*" href="\{\{APP\}\}" data-app>[\s\S]*?<\/a>/g, '<span class="btn big soon">Bald verfügbar</span>');
