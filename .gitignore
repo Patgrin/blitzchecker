@@ -5,6 +5,6 @@ supabase/.temp/
 supabase/.branches/
 app/.demo-login.js
 website/dist/
-social/build/
-social/musik/
+# Social-Media-Plan und Reel-Skripte: nur lokal und in OneDrive/_Blitzchecker/Social
+social/
 shots_responsive/
