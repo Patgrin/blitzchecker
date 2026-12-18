@@ -146,6 +146,16 @@ Bis zum Start ist sie gesperrt; bestehende Konten melden sich normal an. Zum Öf
 4. Auf dem Gerät des Kindes anmelden („Ich bin das Kind“) und installieren:
    iPhone/iPad: Safari → Teilen → „Zum Home-Bildschirm“; Android: Chrome-Menü → „App installieren“.
 
+### 7. Familie auf Anfrage löschen
+Nur auf Anfrage von der E-Mail-Adresse des Elternkontos. Ein laufendes Plus-Abo zuerst kündigen, sonst bricht das Löschen ab.
+Umgebung: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RC_SECRET_API_KEY` (nie einchecken).
+```
+node tools/familie-loeschen.mjs --email <Adresse>                             # zeigt nur, was gelöscht würde
+node tools/familie-loeschen.mjs --email <Adresse> --loeschen <Familien-ID>    # löscht endgültig
+node tools/familie-loeschen.mjs --rest <Familien-ID>                          # nach einem Abbruch: Dateien und RevenueCat nachholen
+```
+Gelöscht werden Datenbank, Konten, Fotodateien und der Kunde bei RevenueCat. Kaufbelege bei Paddle und E-Mails im Postfach bleiben.
+
 ## Lokale Entwicklung & Tests
 
 Voraussetzung: Docker Desktop.
