@@ -196,13 +196,21 @@ Tinte `#091125`, Schrift Fredoka (lokal, OFL).
 ```
 npm run website:build       # baut website/dist (SITE_URL=https://… APP_LINK=https://… CNAME=… optional)
 npm run website:serve       # Vorschau auf http://localhost:5180
-npm run website:deploy      # baut mit CNAME=blitzchecker.com und pusht dist nach github.com/Patgrin/blitzchecker-website (GitHub Pages)
+npm run website:deploy      # baut und lädt per SFTP zu Hetzner hoch (Zugang: .local/hetzner.env, nicht eingecheckt)
 npm run website:shots       # echte App-Screenshots + Stormi-SVGs + og.png neu erzeugen (lokale Supabase, npm run serve, Edge Functions)
 ```
 SEO/KI: Canonical-URLs, Open Graph, JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage, Article, BreadcrumbList),
 `sitemap.xml` (automatisch), `robots.txt` (KI-Crawler erlaubt), `llms.txt` (Faktenblatt für KI-Assistenten).
 Neue Ratgeber-Artikel: Datei unter `website/src/pages/ratgeber/` anlegen und im Ratgeber-Index, Footer und `llms.txt` verlinken.
 
-Hosting: eigenes Repo `Patgrin/blitzchecker-website` (nur gebaute Dateien, Branch `main`, GitHub Pages mit Custom Domain
-`blitzchecker.com`). DNS bei IONOS: `@` A → 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153;
-`@` AAAA → 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153; `www` CNAME → `patgrin.github.io`.
+Hosting: seit 18.12.2026 Hetzner Webhosting S, Ordner `public_html/blitzchecker.com`. DNS bei IONOS: `@` A → 213.133.104.90; `@` AAAA → 2a01:4f8:d0a:27a9::2; `www` CNAME → `blitzchecker.com`. Zertifikat (Let's Encrypt) und HTTPS-Umleitung in konsoleH.
+Rückweg: GitHub Pages im Repo `Patgrin/blitzchecker-website` (`node tools/deploy-website.mjs`), `@` A → 185.199.108.153, .109.153, .110.153, .111.153; `@` AAAA → 2606:50c0:8000::153, 8001, 8002, 8003; `www` CNAME → `patgrin.github.io`.
+
+### Umzug zu Hetzner (Website erledigt, App noch auf GitHub Pages)
+`tools/deploy-hetzner.mjs` lädt Website und App per SFTP hoch (Webhosting S hat kein SSH/rsync), der Workflow „Hetzner“ macht dasselbe auf GitHub, nur von Hand gestartet. Server-Regeln stehen in `hosting/*.htaccess`.
+```
+node tools/deploy-hetzner.mjs website                  # zeigt nur, was sich ändern würde
+node tools/deploy-hetzner.mjs website --hochladen      # lädt hoch
+node tools/deploy-hetzner.mjs website --pruefen <IP>   # prüft den neuen Server schon vor der DNS-Umstellung
+```
+Zugangsdaten und Ordner stehen im Kopf der Datei. Reihenfolge: hochladen und per IP prüfen, dann bei IONOS nur die A- und AAAA-Einträge (bzw. CNAME) der jeweiligen Adresse ändern, MX und TXT nie. Danach in konsoleH das Let's-Encrypt-Zertifikat anfordern und die HTTPS-Umleitung einschalten. Das Zertifikat lässt sich vorab per TXT-Eintrag `_acme-challenge` ausstellen, dann gibt es keine Lücke.

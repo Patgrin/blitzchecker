@@ -1,0 +1,44 @@
+# Veröffentlicht App oder Website per SFTP bei Hetzner. Vorerst nur von Hand startbar; GitHub Pages (pages.yml) läuft weiter.
+# Benötigt (Settings → Secrets and variables → Actions):
+#   Secrets: HETZNER_HOST, HETZNER_USER, HETZNER_SSH_KEY (privater Schlüssel), HETZNER_KNOWN_HOSTS (geprüfter Serverschlüssel)
+#   Variables: wie pages.yml; optional HETZNER_DIR_APP, HETZNER_DIR_WEBSITE
+name: Hetzner
+on:
+  workflow_dispatch:
+    inputs:
+      ziel: { description: 'Was veröffentlichen?', type: choice, options: [website, app], required: true }
+      hochladen: { description: 'Wirklich hochladen (sonst nur Vorschau)', type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: hetzner, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Veröffentlichen
+        env:
+          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+          HETZNER_USER: ${{ secrets.HETZNER_USER }}
+          SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
+          HETZNER_DIR_APP: ${{ vars.HETZNER_DIR_APP || 'public_html/blitzchecker-app' }}
+          HETZNER_DIR_WEBSITE: ${{ vars.HETZNER_DIR_WEBSITE || 'public_html/blitzchecker.com' }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY || 'BMOmZN1-kcQrZ6dl6ynIB_NByOgYh3-YAw4mG9RngyJ9BEy4zsPeRVKMmZowAs-Bn_3QPCLSXliBIEXkvHwrDwg' }}
+          REVENUECAT_WEB_KEY: ${{ vars.REVENUECAT_WEB_KEY }}
+          REGISTRATION_OPEN: ${{ vars.REGISTRATION_OPEN == 'true' }}
+          ZIEL: ${{ inputs.ziel }}
+          MODUS: ${{ inputs.hochladen && '--hochladen' || '' }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          unset SSH_KEY KNOWN_HOSTS
+          export HETZNER_KEY_FILE="$RUNNER_TEMP/key" HETZNER_KNOWN_HOSTS="$RUNNER_TEMP/known_hosts"
+          node tools/deploy-hetzner.mjs "$ZIEL" $MODUS
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key" "$RUNNER_TEMP/known_hosts"

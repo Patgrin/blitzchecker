@@ -1,0 +1,29 @@
+# blitzchecker.grinity.eu bei Hetzner (Apache). HTTPS-Umleitung wird in konsoleH eingeschaltet, nicht hier.
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType application/manifest+json .webmanifest
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Zertifikatsprüfung nie umleiten oder sperren
+  RewriteRule ^\.well-known/ - [L]
+  # Versteckte Dateien (.deploy-manifest.json) nicht ausliefern
+  RewriteRule (^|/)\. - [R=404,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  # Updates sollen sofort ankommen: Browser fragt immer nach, ob es eine neue Fassung gibt
+  Header set Cache-Control "no-cache"
+  <FilesMatch "\.(png|webp|svg|woff2)$">
+    Header set Cache-Control "max-age=86400"
+  </FilesMatch>
+</IfModule>

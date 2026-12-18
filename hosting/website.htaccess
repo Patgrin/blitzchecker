@@ -1,0 +1,29 @@
+# blitzchecker.com bei Hetzner (Apache). HTTPS-Umleitung wird in konsoleH eingeschaltet, nicht hier.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddDefaultCharset utf-8
+
+<IfModule mod_mime.c>
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Zertifikatsprüfung nie umleiten oder sperren
+  RewriteRule ^\.well-known/ - [L]
+  # Versteckte Dateien (.deploy-manifest.json) nicht ausliefern
+  RewriteRule (^|/)\. - [R=404,L]
+  RewriteCond %{HTTP_HOST} ^www\.blitzchecker\.com$ [NC]
+  RewriteRule ^(.*)$ https://blitzchecker.com/$1 [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Cache-Control "no-cache"
+  <FilesMatch "\.(png|webp|svg|woff2|ico)$">
+    Header set Cache-Control "max-age=86400"
+  </FilesMatch>
+</IfModule>

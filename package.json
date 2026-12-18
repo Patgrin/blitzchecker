@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Blitzchecker – Lern- und Belohnungs-PWA",
   "scripts": {
-    "test": "node --test tests/unit.test.mjs tests/push.test.mjs tests/billing.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/push.test.mjs tests/billing.test.mjs tests/hosting.test.mjs",
     "test:server": "node --test --test-concurrency=1 --test-reporter=spec tests/server.test.mjs tests/push.server.test.mjs tests/rewards.server.test.mjs tests/plus.server.test.mjs tests/grades.server.test.mjs tests/delete.server.test.mjs",
     "db:start": "supabase start -x studio,realtime,mailpit,vector,logflare,imgproxy,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
@@ -14,7 +14,7 @@
     "push:keys": "node tools/push-keys.mjs",
     "website:build": "node tools/build-website.mjs",
     "website:serve": "node tools/build-website.mjs --serve",
-    "website:deploy": "node tools/deploy-website.mjs",
+    "website:deploy": "node --env-file=.local/hetzner.env tools/deploy-hetzner.mjs website --hochladen",
     "website:presse": "node tools/presskit.mjs",
     "social:reels": "node social/reels.mjs",
     "website:shots": "node tools/website-shots.mjs && node tools/website-stormi.mjs && node tools/website-assets.mjs",
